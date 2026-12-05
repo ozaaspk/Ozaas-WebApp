@@ -1,0 +1,6 @@
+{
+  "name": "OZAAS — Ideas Life | Luxury Kitchenware & Modern Home Essentials",
+  "description": "Karachi-based kitchenware brand offering vacuum thermos flasks, natural wooden utensils, boxed stainless steel cutlery, and modern home essentials with fast Cash on Delivery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
