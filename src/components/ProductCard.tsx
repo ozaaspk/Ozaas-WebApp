@@ -82,7 +82,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(
         {/* Crisp Studio Photo Pedestal */}
         <div
           ref={imgWrapRef}
-          className="relative aspect-[4/3] w-full overflow-hidden bg-white dark:bg-[#F5F2EB] border-b border-gray-100 dark:border-white/10"
+          className="relative aspect-[4/3] w-full overflow-hidden bg-[#FAF9F6] dark:bg-[#F5F2EB] border-b border-gray-100 dark:border-white/10"
         >
           <div className="h-full w-full transition-transform duration-200 ease-out group-hover:scale-105">
             <ProductVisual image={product.image} title={product.title} fit="contain" />

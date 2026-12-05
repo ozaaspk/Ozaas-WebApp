@@ -41,7 +41,9 @@ export const ProductVisual: React.FC<ProductVisualProps> = ({
       loading="lazy"
       onError={() => setHasError(true)}
       className={`h-full w-full ${
-        fit === 'contain' ? 'object-contain p-2 sm:p-3' : 'object-cover'
+        fit === 'contain'
+          ? 'object-contain p-2 sm:p-3 mix-blend-multiply'
+          : 'object-cover'
       } ${className}`}
     />
   );

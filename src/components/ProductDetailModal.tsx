@@ -63,7 +63,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={product.title}
-          className="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] shadow-2xl sm:rounded-3xl"
+          className="relative z-10 flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] shadow-2xl sm:rounded-3xl"
         >
           <div className="sm:hidden flex justify-center pt-3 pb-1">
             <span className="h-1.5 w-10 rounded-full bg-gray-300 dark:bg-white/25" />
@@ -82,7 +82,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             {/* Clean Studio Photo Pedestal */}
             <div
               ref={photoRef}
-              className="relative flex aspect-[4/3] md:aspect-auto md:min-h-[380px] items-center justify-center bg-white dark:bg-[#F5F2EB] p-4 border-b md:border-b-0 md:border-r border-gray-100 dark:border-white/10"
+              className="relative flex aspect-[4/3] md:aspect-auto md:min-h-[400px] items-center justify-center bg-[#FAF9F6] dark:bg-[#F5F2EB] p-5 sm:p-7 border-b md:border-b-0 md:border-r border-gray-100 dark:border-white/10"
             >
               <div className="h-full w-full overflow-hidden rounded-2xl">
                 <ProductVisual
@@ -176,35 +176,39 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="flex flex-col gap-2.5">
                   <motion.button
                     key={`modal-add-${btnBounceKey}`}
                     type="button"
                     disabled={isOutOfStock}
                     onClick={handleAdd}
-                    initial={btnBounceKey > 0 ? { scale: 0.88, y: 2 } : false}
+                    initial={btnBounceKey > 0 ? { scale: 0.94, y: 2 } : false}
                     animate={
                       btnBounceKey > 0
-                        ? { scale: [0.88, 1.06, 0.97, 1], y: [2, -3, 1, 0] }
+                        ? { scale: [0.94, 1.03, 0.99, 1], y: [2, -2, 1, 0] }
                         : { scale: 1, y: 0 }
                     }
-                    transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-                    whileTap={isOutOfStock ? undefined : { scale: 0.9 }}
-                    className={`min-h-[46px] flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors whitespace-nowrap ${
+                    transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                    whileTap={isOutOfStock ? undefined : { scale: 0.97 }}
+                    className={`min-h-[48px] w-full flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-colors ${
                       isOutOfStock
                         ? 'bg-gray-100 dark:bg-white/10 text-gray-400 cursor-not-allowed'
                         : alreadyAdded
-                        ? 'bg-[#15803D] text-white shadow-sm'
+                        ? 'bg-emerald-luxury text-white shadow-sm border border-white/15 hover:opacity-95'
                         : 'bg-terracotta-cta text-white shadow-sm hover:brightness-105'
                     }`}
                   >
                     {alreadyAdded ? (
                       <>
                         <Check className="h-4 w-4 shrink-0" />
-                        <span>Added to Cart · {formatPkr(totalPkr)}</span>
+                        <span className="truncate">
+                          Added to Cart · {formatPkr(totalPkr)}
+                        </span>
                       </>
                     ) : (
-                      <span>Add to Cart · {formatPkr(totalPkr)}</span>
+                      <span className="truncate">
+                        Add to Cart · {formatPkr(totalPkr)}
+                      </span>
                     )}
                   </motion.button>
 
@@ -212,7 +216,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     href={buildWhatsAppUrl(whatsappMessage)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[46px] flex items-center justify-center gap-2 rounded-xl bg-whatsapp-cta px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 whitespace-nowrap"
+                    className="min-h-[46px] w-full flex items-center justify-center gap-2 rounded-xl bg-whatsapp-cta px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
                   >
                     <MessageCircle className="h-4 w-4 shrink-0" />
                     <span>Order on WhatsApp</span>
