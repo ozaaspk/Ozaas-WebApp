@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
+import { OZAAS_SPLASH_EMBLEM_DATA_URL } from '../assets/ozaasSplashEmblem';
 
 interface BrandLogoProps {
   variant?: 'header' | 'full' | 'light';
   className?: string;
 }
 
-const EMBLEM_SRC = '/assets/ozaas-emblem.png';
+const EMBLEM_SRC = OZAAS_SPLASH_EMBLEM_DATA_URL;
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'header',
