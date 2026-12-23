@@ -19,7 +19,8 @@ export type AppRoute =
   | 'privacy'
   | 'terms'
   | 'disclaimer'
-  | 'shipping';
+  | 'shipping'
+  | 'data-deletion';
 
 export type OrderStatus =
   | 'Pending'

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
+import { AppRoute } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/formatters';
 import { AnimatedNumber, AnimatedPrice } from './AnimatedNumber';
 import { BrandLogo } from './BrandLogo';
@@ -50,9 +51,10 @@ const GoogleLogoSvg: React.FC<{ className?: string }> = ({
   </svg>
 );
 
-export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
-  onOpenAdmin,
-}) => {
+export const AccountModal: React.FC<{
+  onOpenAdmin?: () => void;
+  onNavigate?: (route: AppRoute, sectionId?: string) => void;
+}> = ({ onOpenAdmin, onNavigate }) => {
   const {
     user,
     profile,
@@ -186,6 +188,52 @@ export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
                     registered on OZAAS — Ideas Life with one tap.
                   </p>
                 </div>
+
+                <p className="mt-4 text-[11px] leading-relaxed text-gray-500 dark:text-[#FAF9F6]/60">
+                  By continuing with Google, you agree to our{' '}
+                  <a
+                    href="/terms"
+                    onClick={(e) => {
+                      if (onNavigate) {
+                        e.preventDefault();
+                        closeLoginModal();
+                        onNavigate('terms');
+                      }
+                    }}
+                    className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline hover:opacity-80"
+                  >
+                    Terms of Service
+                  </a>{' '}
+                  and{' '}
+                  <a
+                    href="/privacy-policy"
+                    onClick={(e) => {
+                      if (onNavigate) {
+                        e.preventDefault();
+                        closeLoginModal();
+                        onNavigate('privacy');
+                      }
+                    }}
+                    className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline hover:opacity-80"
+                  >
+                    Privacy Policy
+                  </a>
+                  . Learn how to remove your account on our{' '}
+                  <a
+                    href="/data-deletion"
+                    onClick={(e) => {
+                      if (onNavigate) {
+                        e.preventDefault();
+                        closeLoginModal();
+                        onNavigate('data-deletion');
+                      }
+                    }}
+                    className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline hover:opacity-80"
+                  >
+                    Data Deletion
+                  </a>{' '}
+                  page.
+                </p>
               </div>
             ) : (
               /* Signed-in Account & My Orders View */

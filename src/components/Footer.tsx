@@ -12,6 +12,18 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    route: AppRoute,
+    sectionId?: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onNavigate(route, sectionId);
+  };
+
   return (
     <footer className="border-t border-gray-200/90 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#082425] dark:bg-gradient-to-br dark:from-[#0F3D3E] dark:via-[#145051] dark:to-[#082425] text-[#112425] dark:text-[#FAF9F6] pb-8 md:pb-10 transition-colors duration-200">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -79,107 +91,160 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </h3>
             <ul className="space-y-2 text-sm text-gray-700 dark:text-[#FAF9F6]/85">
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('store', 'catalog')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition text-left"
+                <a
+                  href="/#catalog"
+                  onClick={(e) => handleLinkClick(e, 'store', 'catalog')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
                 >
                   All Thermex Products
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('store', 'collections')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition text-left"
+                <a
+                  href="/#collections"
+                  onClick={(e) => handleLinkClick(e, 'store', 'collections')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
                 >
                   Thermex Departments
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('track')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition text-left"
+                <a
+                  href="/track-order"
+                  onClick={(e) => handleLinkClick(e, 'track')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
                 >
                   Track Your Order
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('shipping')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition text-left"
+                <a
+                  href="/shipping-policy"
+                  onClick={(e) => handleLinkClick(e, 'shipping')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
                 >
                   Shipping &amp; Returns
-                </button>
+                </a>
               </li>
             </ul>
           </div>
 
           <div className="md:col-span-3 space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-[#E05A36] dark:text-[#F59E0B]">
-              Information &amp; Policies
+              Legal &amp; Information
             </h3>
             <ul className="space-y-2 text-sm text-gray-700 dark:text-[#FAF9F6]/85">
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('about')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition text-left"
+                <a
+                  href="/about"
+                  onClick={(e) => handleLinkClick(e, 'about')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
                 >
                   About Us
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('contact')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition text-left"
+                <a
+                  href="/contact"
+                  onClick={(e) => handleLinkClick(e, 'contact')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
                 >
-                  Contact Us
-                </button>
+                  Contact &amp; Support
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('privacy')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition text-left"
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => handleLinkClick(e, 'privacy')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
                 >
                   Privacy Policy
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('terms')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition text-left"
+                <a
+                  href="/terms"
+                  onClick={(e) => handleLinkClick(e, 'terms')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
                 >
-                  Terms &amp; Conditions
-                </button>
+                  Terms of Service
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('disclaimer')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition text-left"
+                <a
+                  href="/data-deletion"
+                  onClick={(e) => handleLinkClick(e, 'data-deletion')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                >
+                  Data &amp; Account Deletion
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/disclaimer"
+                  onClick={(e) => handleLinkClick(e, 'disclaimer')}
+                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
                 >
                   Disclaimer
-                </button>
+                </a>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-gray-200 dark:border-white/15 pt-6 text-xs text-gray-500 dark:text-[#FAF9F6]/65 sm:flex-row sm:items-center">
-          <p>
-            © <AnimatedNumber value={new Date().getFullYear()} useGrouping={false} durationMs={1800} />{' '}
-            OZAAS (ozaaspk.com) · Ideas Life. All rights reserved.
-          </p>
-          <p>
-            Pakistan &amp; Worldwide Delivery · All-Pakistan COD ·{' '}
-            <AnimatedNumber value={100} suffix="%" durationMs={1650} /> Original Products
-          </p>
+        <div className="mt-10 flex flex-col gap-3 border-t border-gray-200 dark:border-white/15 pt-6 text-xs text-gray-500 dark:text-[#FAF9F6]/65 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p>
+              © <AnimatedNumber value={new Date().getFullYear()} useGrouping={false} durationMs={1800} />{' '}
+              OZAAS (ozaaspk.com · ozaas.netlify.app) · Ideas Life. All rights reserved.
+            </p>
+            <p className="text-[11px] text-gray-500/90 dark:text-[#FAF9F6]/55">
+              Pakistan &amp; Worldwide Delivery · All-Pakistan COD ·{' '}
+              <AnimatedNumber value={100} suffix="%" durationMs={1650} /> Original Products
+            </p>
+          </div>
+          <nav
+            aria-label="Footer legal links"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-medium"
+          >
+            <a
+              href="/privacy-policy"
+              onClick={(e) => handleLinkClick(e, 'privacy')}
+              className="hover:text-[#0F3D3E] dark:hover:text-white hover:underline transition"
+            >
+              Privacy Policy
+            </a>
+            <span aria-hidden="true" className="text-gray-300 dark:text-white/25">
+              ·
+            </span>
+            <a
+              href="/terms"
+              onClick={(e) => handleLinkClick(e, 'terms')}
+              className="hover:text-[#0F3D3E] dark:hover:text-white hover:underline transition"
+            >
+              Terms of Service
+            </a>
+            <span aria-hidden="true" className="text-gray-300 dark:text-white/25">
+              ·
+            </span>
+            <a
+              href="/data-deletion"
+              onClick={(e) => handleLinkClick(e, 'data-deletion')}
+              className="hover:text-[#0F3D3E] dark:hover:text-white hover:underline transition"
+            >
+              Data Deletion
+            </a>
+            <span aria-hidden="true" className="text-gray-300 dark:text-white/25">
+              ·
+            </span>
+            <a
+              href="/contact"
+              onClick={(e) => handleLinkClick(e, 'contact')}
+              className="hover:text-[#0F3D3E] dark:hover:text-white hover:underline transition"
+            >
+              Contact
+            </a>
+          </nav>
         </div>
       </div>
     </footer>

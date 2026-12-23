@@ -3,12 +3,14 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  ExternalLink,
   FileText,
   Mail,
   MapPin,
   Phone,
   Send,
   ShieldCheck,
+  Trash2,
   Truck,
 } from 'lucide-react';
 import { OZAAS_WHATSAPP_DISPLAY } from '../data/initialCatalog';
@@ -34,6 +36,64 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
   const [contactSubject, setContactSubject] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [contactSent, setContactSent] = useState(false);
+
+  const [delName, setDelName] = useState('');
+  const [delEmail, setDelEmail] = useState('');
+  const [delPhoneOrOrder, setDelPhoneOrOrder] = useState('');
+  const [delScope, setDelScope] = useState('Delete entire account & saved profile');
+  const [delNotes, setDelNotes] = useState('');
+  const [delSubmitted, setDelSubmitted] = useState<{
+    name: string;
+    email: string;
+    phoneOrOrder: string;
+    scope: string;
+    notes: string;
+  } | null>(null);
+
+  const policyNavItems: Array<{ route: AppRoute; href: string; label: string }> = [
+    { route: 'about', href: '/about', label: 'About Us' },
+    { route: 'contact', href: '/contact', label: 'Contact & Support' },
+    { route: 'privacy', href: '/privacy-policy', label: 'Privacy Policy' },
+    { route: 'terms', href: '/terms', label: 'Terms of Service' },
+    { route: 'data-deletion', href: '/data-deletion', label: 'Data Deletion' },
+    { route: 'shipping', href: '/shipping-policy', label: 'Shipping & Returns' },
+    { route: 'disclaimer', href: '/disclaimer', label: 'Disclaimer' },
+  ];
+
+  const handlePolicyLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    targetRoute: AppRoute
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onNavigate(targetRoute);
+  };
+
+  const handleDeletionSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const safeName = sanitizeUserText(delName, 100);
+    const safeEmail = sanitizeUserText(delEmail, 140);
+    const safePhoneOrOrder = sanitizeUserText(delPhoneOrOrder, 80);
+    const safeScope = sanitizeUserText(delScope, 120);
+    const safeNotes = sanitizeUserText(delNotes, 1000);
+
+    if (!safeName || !safeEmail) {
+      return;
+    }
+    setDelSubmitted({
+      name: safeName,
+      email: safeEmail,
+      phoneOrOrder: safePhoneOrOrder,
+      scope: safeScope,
+      notes: safeNotes,
+    });
+    setDelName('');
+    setDelEmail('');
+    setDelPhoneOrOrder('');
+    setDelNotes('');
+  };
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -368,35 +428,114 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
           <div className="space-y-6 text-sm sm:text-[15px] leading-relaxed text-gray-700 dark:text-[#FAF9F6]/85">
             <header className="border-b border-gray-100 dark:border-white/10 pb-6">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E05A36] dark:text-[#F59E0B]">
-                Legal &amp; Data Protection
+                Legal, Google OAuth &amp; Data Protection
               </p>
               <h1 className="font-display mt-2 text-2xl sm:text-4xl font-bold text-[#112425] dark:text-[#FAF9F6]">
                 Privacy Policy
               </h1>
               <p className="mt-2 text-xs text-gray-500 dark:text-[#FAF9F6]/60">
-                Last updated: December <AnimatedNumber value={2026} useGrouping={false} durationMs={1750} /> · Applicable to ozaaspk.com (OZAAS)
+                Last updated: December <AnimatedNumber value={2026} useGrouping={false} durationMs={1750} /> · Applicable to OZAAS — Ideas Life (ozaaspk.com &amp; ozaas.netlify.app)
               </p>
             </header>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                <AnimatedNumber value={1} useGrouping={false} durationMs={1400} />. Information We Collect
+                <AnimatedNumber value={1} useGrouping={false} durationMs={1400} />. Who We Are &amp; Information We Collect
               </h2>
               <p>
-                When you browse OZAAS or place an order, we collect only the
+                OZAAS — Ideas Life (&quot;OZAAS&quot;, &quot;we&quot;, &quot;our&quot;) operates the official
+                Thermex™ online storefront at{' '}
+                <strong>ozaaspk.com</strong> and <strong>ozaas.netlify.app</strong>.
+                When you browse our store or place an order, we collect only the
                 details needed to fulfill and deliver your kitchenware parcel
                 accurately: your full name, mobile/WhatsApp contact number,
                 selected city, country, or pinned map coordinates, and street
-                delivery address. We also use standard browser storage
-                (localStorage) to preserve your shopping bag, preferred
-                dark/light theme, and delivery location selection between
-                visits.
+                delivery address.
+              </p>
+              <p>
+                We also use standard browser storage (localStorage) to preserve
+                your shopping bag, saved wishlist, preferred dark/light theme,
+                and delivery location selection between visits.
+              </p>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
+                <AnimatedNumber value={2} useGrouping={false} durationMs={1400} />. Google Sign-In &amp; OAuth User Data
+              </h2>
+              <p>
+                OZAAS offers optional <strong>Sign in with Google</strong> powered
+                by Google Firebase Authentication. When you choose to sign in
+                with your Google account, we request access only to basic
+                identity information:
+              </p>
+              <ul className="list-disc space-y-1.5 pl-5 text-sm">
+                <li>
+                  <strong>Google account data accessed:</strong> Your display
+                  name, email address, profile photo URL, and unique Firebase /
+                  Google user ID (UID). We do not request access to your Gmail
+                  messages, Google Drive files, contacts, calendar, or passwords.
+                </li>
+                <li>
+                  <strong>How we use this data:</strong> To sign you into your
+                  OZAAS customer account, save your optional delivery phone
+                  number and address for faster checkout, display your own past
+                  orders across devices, and verify authorized store
+                  administrator access.
+                </li>
+                <li>
+                  <strong>Storage &amp; protection:</strong> Account identity and
+                  saved profile details are stored securely using Google Firebase
+                  Authentication and Cloud Firestore over encrypted HTTPS
+                  connections. Access is restricted by database security rules so
+                  you can only access your own profile and orders.
+                </li>
+                <li>
+                  <strong>No sale or ad sharing of Google user data:</strong> We
+                  never sell, rent, trade, or transfer Google user data to data
+                  brokers, advertisers, or unrelated third parties.
+                </li>
+              </ul>
+
+              <div className="rounded-2xl border border-[#0F3D3E]/25 dark:border-[#5EEAD4]/25 bg-[#0F3D3E]/[0.04] dark:bg-[#071A1B] p-4 sm:p-5 space-y-2">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F3D3E] dark:text-[#5EEAD4]">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>Google API Services User Data Policy — Limited Use</span>
+                </p>
+                <p className="text-sm leading-relaxed">
+                  OZAAS&apos;s use and transfer to any other app of information
+                  received from Google APIs will adhere to the{' '}
+                  <a
+                    href="https://developers.google.com/terms/api-services-user-data-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
+                  >
+                    Google API Services User Data Policy
+                  </a>
+                  , including the Limited Use requirements.
+                </p>
+              </div>
+
+              <p>
+                You may revoke OZAAS&apos;s access to your Google account at any
+                time from your{' '}
+                <a
+                  href="https://myaccount.google.com/permissions"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline inline-flex items-center gap-1"
+                >
+                  <span>Google Account Permissions page</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                .
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                <AnimatedNumber value={2} useGrouping={false} durationMs={1400} />. Google AdSense, Cookies &amp; GDPR / User Consent
+                <AnimatedNumber value={3} useGrouping={false} durationMs={1400} />. Google AdSense, Cookies &amp; Consent
               </h2>
               <p>
                 OZAAS uses essential browser storage for your shopping bag and
@@ -407,10 +546,8 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 the Internet.
               </p>
               <p>
-                Google&apos;s use of advertising cookies enables it and its
-                partners to serve relevant advertisements to users based on their
-                visit to this site and/or other sites on the Internet. You may
-                opt out of personalized advertising at any time by visiting{' '}
+                You may opt out of personalized advertising at any time by
+                visiting{' '}
                 <a
                   href="https://adssettings.google.com"
                   target="_blank"
@@ -419,8 +556,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 >
                   Google Ads Settings
                 </a>{' '}
-                or opt out of a third-party vendor&apos;s use of cookies for
-                personalized advertising via{' '}
+                or opt out of third-party vendor cookies via{' '}
                 <a
                   href="https://www.aboutads.info/choices/"
                   target="_blank"
@@ -429,60 +565,90 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 >
                   aboutads.info
                 </a>
-                . You can also request access, correction, or deletion of any
-                order information by emailing{' '}
-                <a
-                  href="mailto:info@ozaaspk.com"
-                  className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
-                >
-                  info@ozaaspk.com
-                </a>
                 .
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                <AnimatedNumber value={3} useGrouping={false} durationMs={1400} />. Location Data &amp; Google Maps Services
+                <AnimatedNumber value={4} useGrouping={false} durationMs={1400} />. Location Data &amp; Google Maps Services
               </h2>
               <p>
                 If you grant browser location permission or drop a pin on our
                 map selector, coordinates are used strictly to identify your
                 delivery city or region and compute accurate shipping charges.
                 Interactive maps, geocoding, and route calculations are powered by
-                Google Maps Platform and are subject to Google&apos;s Privacy
-                Policy.
+                Google Maps Platform and are subject to Google&apos;s{' '}
+                <a
+                  href="https://policies.google.com/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
+                >
+                  Privacy Policy
+                </a>
+                .
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                <AnimatedNumber value={4} useGrouping={false} durationMs={1400} />. Data Sharing &amp; Security
+                <AnimatedNumber value={5} useGrouping={false} durationMs={1400} />. Data Sharing, Retention &amp; Security
               </h2>
               <p>
                 We never sell, rent, or trade your personal contact information or
                 addresses to third-party marketers. Order details are shared only
                 with our dispatch riders or partner domestic &amp; international
-                courier services as necessary to complete your delivery.
+                courier services strictly as needed to complete your delivery.
+                Account profiles are kept while your account remains active or
+                until you request deletion; basic order receipts may be retained
+                solely as required for accounting, warranty, or dispute
+                resolution.
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                <AnimatedNumber value={5} useGrouping={false} durationMs={1400} />. Children&apos;s Information &amp; Contact
+                <AnimatedNumber value={6} useGrouping={false} durationMs={1400} />. Your Privacy Rights &amp; Data Deletion
               </h2>
               <p>
-                OZAAS does not knowingly collect personal information from
-                children under the age of <AnimatedNumber value={13} durationMs={1400} />. If you have questions regarding your
-                data, cookie preferences, or this Privacy Policy, please email us
-                at{' '}
+                You may request access, correction, export, or permanent deletion
+                of your OZAAS account and personal data at any time through our{' '}
+                <a
+                  href="/data-deletion"
+                  onClick={(e) => handlePolicyLinkClick(e, 'data-deletion')}
+                  className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
+                >
+                  User Data &amp; Account Deletion page
+                </a>{' '}
+                or by emailing{' '}
                 <a
                   href="mailto:info@ozaaspk.com"
                   className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
                 >
                   info@ozaaspk.com
                 </a>
-                .
+                . We process all verified requests within{' '}
+                <AnimatedNumber value={7} useGrouping={false} durationMs={1400} /> business days.
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
+                <AnimatedNumber value={7} useGrouping={false} durationMs={1400} />. Children&apos;s Information &amp; Contact
+              </h2>
+              <p>
+                OZAAS does not knowingly collect personal information from
+                children under the age of <AnimatedNumber value={13} durationMs={1400} />. If you believe a child has
+                submitted personal data or if you have any questions about this
+                Privacy Policy, contact us at{' '}
+                <a
+                  href="mailto:info@ozaaspk.com"
+                  className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
+                >
+                  info@ozaaspk.com
+                </a>{' '}
+                or Sector 7D/1 North Karachi, Karachi, Pakistan.
               </p>
             </section>
           </div>
@@ -495,10 +661,10 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 Store Agreement
               </p>
               <h1 className="font-display mt-2 text-2xl sm:text-4xl font-bold text-[#112425] dark:text-[#FAF9F6]">
-                Terms &amp; Conditions
+                Terms of Service
               </h1>
               <p className="mt-2 text-xs text-gray-500 dark:text-[#FAF9F6]/60">
-                Effective: December <AnimatedNumber value={2026} useGrouping={false} durationMs={1750} /> · OZAAS (ozaaspk.com)
+                Effective: December <AnimatedNumber value={2026} useGrouping={false} durationMs={1750} /> · OZAAS — Ideas Life (ozaaspk.com &amp; ozaas.netlify.app)
               </p>
             </header>
 
@@ -507,59 +673,117 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 <AnimatedNumber value={1} useGrouping={false} durationMs={1400} />. Acceptance of Terms
               </h2>
               <p>
-                By accessing and placing orders through OZAAS (ozaaspk.com), you
-                agree to be bound by these Terms &amp; Conditions and all
-                applicable laws of Pakistan. If you do not agree with any part of
-                these terms, please refrain from using the website.
+                By accessing, signing in, or placing orders through OZAAS
+                (ozaaspk.com / ozaas.netlify.app), you agree to be bound by
+                these Terms of Service, our{' '}
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => handlePolicyLinkClick(e, 'privacy')}
+                  className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
+                >
+                  Privacy Policy
+                </a>
+                , and all applicable laws of Pakistan. If you do not agree with
+                any part of these terms, please refrain from using the website.
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                <AnimatedNumber value={2} useGrouping={false} durationMs={1400} />. Product Listings, Stock &amp; Pricing
+                <AnimatedNumber value={2} useGrouping={false} durationMs={1400} />. Google Sign-In &amp; Customer Accounts
+              </h2>
+              <p>
+                You may browse and order as a guest or sign in using your Google
+                account via Google Firebase Authentication. When using Google
+                Sign-In, you are responsible for maintaining the security of
+                your Google account and ensuring that any saved delivery phone
+                number or address is accurate. You must not attempt to access
+                another customer&apos;s orders, misuse administrative endpoints,
+                or submit fraudulent orders. We reserve the right to suspend
+                accounts that violate these terms or engage in abusive activity.
+              </p>
+              <p>
+                You may disconnect your Google account and request deletion of
+                your stored OZAAS profile at any time via our{' '}
+                <a
+                  href="/data-deletion"
+                  onClick={(e) => handlePolicyLinkClick(e, 'data-deletion')}
+                  className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
+                >
+                  Data &amp; Account Deletion page
+                </a>
+                .
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
+                <AnimatedNumber value={3} useGrouping={false} durationMs={1400} />. Product Listings, Stock &amp; Pricing
               </h2>
               <p>
                 All prices on OZAAS are listed in Pakistani Rupees (PKR). While
                 we make every effort to keep product specifications, photographs,
                 and availability accurate, minor color variations may occur due
-                to screen calibration or natural hardwood grain differences. We
-                reserve the right to update product prices or mark items Out of
-                Stock prior to order confirmation.
+                to screen calibration or natural finish differences. We reserve
+                the right to update product prices or mark items Out of Stock
+                prior to order confirmation.
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                <AnimatedNumber value={3} useGrouping={false} durationMs={1400} />. Nationwide COD &amp; Worldwide Orders
+                <AnimatedNumber value={4} useGrouping={false} durationMs={1400} />. Nationwide COD &amp; Worldwide Orders
               </h2>
               <p>
                 We ship across all cities in Pakistan (via Cash on Delivery) as
                 well as international destinations worldwide from our Sector 7D/1
                 North Karachi dispatch hub. Customers must provide an active
                 mobile/WhatsApp number and clear street address so delivery can be
-                verified and completed smoothly.
+                verified and completed smoothly. See our{' '}
+                <a
+                  href="/shipping-policy"
+                  onClick={(e) => handlePolicyLinkClick(e, 'shipping')}
+                  className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
+                >
+                  Shipping &amp; Return Policy
+                </a>{' '}
+                for delivery timelines and replacement eligibility.
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                <AnimatedNumber value={4} useGrouping={false} durationMs={1400} />. Intellectual Property
+                <AnimatedNumber value={5} useGrouping={false} durationMs={1400} />. Intellectual Property &amp; Acceptable Use
               </h2>
               <p>
                 All OZAAS branding, logos, product descriptions, photography, and
                 website design assets remain the intellectual property of OZAAS
                 Ideas Life and may not be reproduced commercially without written
-                consent.
+                consent. Thermex™ names and product series marks belong to their
+                respective brand owners.
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                <AnimatedNumber value={5} useGrouping={false} durationMs={1400} />. Changes &amp; Contact
+                <AnimatedNumber value={6} useGrouping={false} durationMs={1400} />. Limitation of Liability &amp; Governing Law
               </h2>
               <p>
-                We may update these terms periodically to reflect operational
-                improvements. Questions may be directed to{' '}
+                Services are provided on an &quot;as available&quot; basis. To the
+                fullest extent permitted by law, OZAAS is not liable for indirect
+                or consequential damages, temporary service interruptions, or
+                courier delays outside our control. These terms are governed by
+                the laws of the Islamic Republic of Pakistan.
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
+                <AnimatedNumber value={7} useGrouping={false} durationMs={1400} />. Changes &amp; Contact
+              </h2>
+              <p>
+                We may update these terms periodically to reflect operational or
+                regulatory updates. Questions may be directed to{' '}
                 <a
                   href="mailto:info@ozaaspk.com"
                   className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
@@ -568,6 +792,254 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 </a>
                 .
               </p>
+            </section>
+          </div>
+        )}
+
+        {route === 'data-deletion' && (
+          <div className="space-y-6 text-sm sm:text-[15px] leading-relaxed text-gray-700 dark:text-[#FAF9F6]/85">
+            <header className="border-b border-gray-100 dark:border-white/10 pb-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E05A36] dark:text-[#F59E0B]">
+                Google OAuth &amp; Account Controls
+              </p>
+              <h1 className="font-display mt-2 text-2xl sm:text-4xl font-bold text-[#112425] dark:text-[#FAF9F6]">
+                User Data &amp; Account Deletion
+              </h1>
+              <p className="mt-2 text-xs text-gray-500 dark:text-[#FAF9F6]/60">
+                Applicable to OZAAS — Ideas Life (ozaaspk.com &amp; ozaas.netlify.app)
+              </p>
+            </header>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
+                How to Revoke Google Access &amp; Delete Your Data
+              </h2>
+              <ol className="space-y-3 list-decimal pl-5">
+                <li>
+                  <strong>Revoke Google OAuth access immediately:</strong> Open
+                  your{' '}
+                  <a
+                    href="https://myaccount.google.com/permissions"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline inline-flex items-center gap-1"
+                  >
+                    <span>Google Account Permissions</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                  , select <strong>OZAAS</strong>, and choose{' '}
+                  <em>Remove Access</em>. This immediately stops OZAAS from
+                  receiving any new Google Sign-In tokens.
+                </li>
+                <li>
+                  <strong>Clear local device storage:</strong> You can clear
+                  your saved shopping cart, wishlist, and location cache from
+                  your browser settings at any time.
+                </li>
+                <li>
+                  <strong>Request permanent server data deletion:</strong> Submit
+                  the form below or email{' '}
+                  <a
+                    href="mailto:info@ozaaspk.com?subject=OZAAS%20Data%20Deletion%20Request"
+                    className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
+                  >
+                    info@ozaaspk.com
+                  </a>{' '}
+                  from your registered Google email address. We permanently
+                  delete your Firebase user profile, saved phone number, and
+                  saved delivery address within{' '}
+                  <AnimatedNumber value={7} useGrouping={false} durationMs={1400} /> business days.
+                </li>
+              </ol>
+            </section>
+
+            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border border-gray-200/80 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B] p-4 space-y-1.5">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#15803D] dark:text-[#4ADE80]">
+                  <Trash2 className="h-4 w-4 shrink-0" />
+                  <span>Deleted Upon Request</span>
+                </p>
+                <p className="text-xs sm:text-sm text-gray-600 dark:text-[#FAF9F6]/75">
+                  Firebase Authentication login record, Google display name,
+                  email, profile photo URL, saved phone number, default delivery
+                  address, and non-essential customer profile records.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-gray-200/80 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B] p-4 space-y-1.5">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F3D3E] dark:text-[#5EEAD4]">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>Limited Retention Note</span>
+                </p>
+                <p className="text-xs sm:text-sm text-gray-600 dark:text-[#FAF9F6]/75">
+                  If you placed a completed purchase, minimal invoice amounts
+                  and order dates may be anonymized and retained strictly where
+                  required for accounting, warranty, or legal compliance.
+                </p>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-gray-200 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B] p-5 sm:p-6">
+              <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6] mb-1">
+                Submit a Data Deletion Request
+              </h2>
+              <p className="text-xs text-gray-500 dark:text-[#FAF9F6]/65 mb-4">
+                Enter the details of the account or order record you want
+                removed. We will confirm completion via email within{' '}
+                <AnimatedNumber value={7} useGrouping={false} durationMs={1400} /> business days.
+              </p>
+
+              {delSubmitted ? (
+                <div className="rounded-2xl border border-green-200 dark:border-green-500/30 bg-green-50 dark:bg-green-950/40 p-5 space-y-3">
+                  <div className="flex items-center gap-2 text-[#15803D] dark:text-[#4ADE80]">
+                    <CheckCircle2 className="h-5 w-5 shrink-0" />
+                    <h3 className="font-display text-lg font-bold">
+                      Deletion Request Prepared
+                    </h3>
+                  </div>
+                  <p className="text-xs sm:text-sm text-gray-700 dark:text-[#FAF9F6]/85">
+                    To verify account ownership securely, please send this
+                    pre-filled request from{' '}
+                    <strong>{delSubmitted.email}</strong> to{' '}
+                    <strong>info@ozaaspk.com</strong> (or notify us on WhatsApp).
+                  </p>
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <a
+                      href={`mailto:info@ozaaspk.com?subject=${encodeURIComponent(
+                        `OZAAS Data Deletion Request — ${delSubmitted.email}`
+                      )}&body=${encodeURIComponent(
+                        `Assalam-o-Alaikum OZAAS Privacy Team,\n\nPlease delete my personal data from OZAAS.\n\nName: ${delSubmitted.name}\nGoogle / Account Email: ${delSubmitted.email}\nPhone / Order ID: ${delSubmitted.phoneOrOrder || 'N/A'}\nRequest Type: ${delSubmitted.scope}\nAdditional Notes: ${delSubmitted.notes || 'None'}\n\nThank you.`
+                      )}`}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-emerald-luxury px-4 py-2 text-xs font-semibold text-white hover:opacity-95 transition"
+                    >
+                      <Mail className="h-4 w-4" />
+                      <span>Send via Email</span>
+                    </a>
+                    <a
+                      href={buildWhatsAppUrl(
+                        `Assalam-o-Alaikum OZAAS! Data deletion request for ${delSubmitted.email} (${delSubmitted.scope}).${
+                          delSubmitted.phoneOrOrder
+                            ? ` Ref: ${delSubmitted.phoneOrOrder}`
+                            : ''
+                        }`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-whatsapp-cta px-4 py-2 text-xs font-semibold text-white hover:brightness-105 transition"
+                    >
+                      <WhatsAppIcon className="h-4 w-4" />
+                      <span>Notify on WhatsApp</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setDelSubmitted(null)}
+                      className="inline-flex min-h-[42px] items-center rounded-xl border border-gray-300 dark:border-white/20 px-4 py-2 text-xs font-semibold text-gray-700 dark:text-[#FAF9F6]"
+                    >
+                      Submit Another Request
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleDeletionSubmit} className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="del-name"
+                        className="block text-xs font-semibold mb-1.5"
+                      >
+                        Full Name *
+                      </label>
+                      <input
+                        id="del-name"
+                        type="text"
+                        required
+                        value={delName}
+                        onChange={(e) => setDelName(e.target.value)}
+                        placeholder="Your full name"
+                        className="min-h-[44px] w-full rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-3.5 text-sm focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="del-email"
+                        className="block text-xs font-semibold mb-1.5"
+                      >
+                        Google / Account Email *
+                      </label>
+                      <input
+                        id="del-email"
+                        type="email"
+                        required
+                        value={delEmail}
+                        onChange={(e) => setDelEmail(e.target.value)}
+                        placeholder="you@gmail.com"
+                        className="min-h-[44px] w-full rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-3.5 text-sm focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="del-ref"
+                        className="block text-xs font-semibold mb-1.5"
+                      >
+                        Mobile Number or Order ID (Optional)
+                      </label>
+                      <input
+                        id="del-ref"
+                        type="text"
+                        value={delPhoneOrOrder}
+                        onChange={(e) => setDelPhoneOrOrder(e.target.value)}
+                        placeholder="e.g. +92 300 0000000 or OZ-1234"
+                        className="min-h-[44px] w-full rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-3.5 text-sm focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="del-scope"
+                        className="block text-xs font-semibold mb-1.5"
+                      >
+                        Deletion Request Type
+                      </label>
+                      <select
+                        id="del-scope"
+                        value={delScope}
+                        onChange={(e) => setDelScope(e.target.value)}
+                        className="min-h-[44px] w-full rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-3.5 text-sm focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
+                      >
+                        <option>Delete entire account &amp; saved profile</option>
+                        <option>Remove saved phone &amp; delivery address only</option>
+                        <option>Request copy &amp; deletion of order contact data</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="del-notes"
+                      className="block text-xs font-semibold mb-1.5"
+                    >
+                      Additional Details (Optional)
+                    </label>
+                    <textarea
+                      id="del-notes"
+                      rows={2}
+                      value={delNotes}
+                      onChange={(e) => setDelNotes(e.target.value)}
+                      placeholder="Any additional information to help us locate your record..."
+                      className="w-full rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] p-3 text-sm focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-emerald-luxury px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-95 transition"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>Prepare Deletion Request</span>
+                  </button>
+                </form>
+              )}
             </section>
           </div>
         )}
@@ -582,7 +1054,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 Disclaimer
               </h1>
               <p className="mt-2 text-xs text-gray-500 dark:text-[#FAF9F6]/60">
-                OZAAS · ozaaspk.com
+                OZAAS · ozaaspk.com &amp; ozaas.netlify.app
               </p>
             </header>
 
@@ -679,6 +1151,30 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
             </section>
           </div>
         )}
+
+        {/* Quick cross-links between all OZAAS legal & compliance pages */}
+        <nav
+          aria-label="Legal and policy pages"
+          className="mt-10 border-t border-gray-100 dark:border-white/10 pt-6 flex flex-wrap items-center gap-2"
+        >
+          {policyNavItems.map((item) => {
+            const isActive = route === item.route;
+            return (
+              <a
+                key={item.route}
+                href={item.href}
+                onClick={(e) => handlePolicyLinkClick(e, item.route)}
+                className={`inline-flex min-h-[36px] items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                  isActive
+                    ? 'border-[#0F3D3E] dark:border-[#5EEAD4] bg-[#0F3D3E] dark:bg-[#5EEAD4]/15 text-white dark:text-[#5EEAD4]'
+                    : 'border-gray-200 dark:border-white/15 bg-[#FAF9F6] dark:bg-[#071A1B] text-gray-700 dark:text-[#FAF9F6]/80 hover:border-[#0F3D3E]/40 hover:text-[#0F3D3E] dark:hover:text-white'
+                }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
       </article>
     </main>
   );

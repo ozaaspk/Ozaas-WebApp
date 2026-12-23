@@ -1581,7 +1581,25 @@ async function startServer() {
       appType: 'spa',
     });
     app.get(
-      ['/', '/admin', '/track', '/track-order', '/about', '/contact', '/privacy-policy', '/terms', '/disclaimer', '/shipping-policy'],
+      [
+        '/',
+        '/admin',
+        '/track',
+        '/track-order',
+        '/about',
+        '/contact',
+        '/privacy-policy',
+        '/cookie-policy',
+        '/terms',
+        '/terms-of-service',
+        '/disclaimer',
+        '/shipping-policy',
+        '/refund-policy',
+        '/return-policy',
+        '/data-deletion',
+        '/account-deletion',
+        '/delete-account',
+      ],
       async (req, res, next) => {
         try {
           const templatePath = path.resolve(process.cwd(), 'index.html');

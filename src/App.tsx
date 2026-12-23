@@ -73,6 +73,7 @@ const ROUTE_TO_PATH: Record<AppRoute, string> = {
   terms: '/terms',
   disclaimer: '/disclaimer',
   shipping: '/shipping-policy',
+  'data-deletion': '/data-deletion',
 };
 
 const ROUTE_TITLES: Record<AppRoute, string> = {
@@ -82,20 +83,35 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   about: 'About OZAAS — Authorized Thermex™ Storefront',
   contact: 'Contact Us — OZAAS Customer Support',
   privacy: 'Privacy Policy — OZAAS (ozaaspk.com)',
-  terms: 'Terms & Conditions — OZAAS (ozaaspk.com)',
+  terms: 'Terms of Service — OZAAS (ozaaspk.com)',
   disclaimer: 'Disclaimer — OZAAS (ozaaspk.com)',
   shipping: 'Shipping & Return Policy — OZAAS (ozaaspk.com)',
+  'data-deletion': 'User Data & Account Deletion — OZAAS (ozaaspk.com)',
 };
 
 function getRouteFromPathname(pathname: string): AppRoute {
-  if (pathname.startsWith('/track')) return 'track';
-  if (pathname.startsWith('/admin')) return 'admin';
-  if (pathname.startsWith('/about')) return 'about';
-  if (pathname.startsWith('/contact')) return 'contact';
-  if (pathname.startsWith('/privacy')) return 'privacy';
-  if (pathname.startsWith('/terms')) return 'terms';
-  if (pathname.startsWith('/disclaimer')) return 'disclaimer';
-  if (pathname.startsWith('/shipping')) return 'shipping';
+  const normalized = pathname.toLowerCase();
+  if (normalized.startsWith('/track')) return 'track';
+  if (normalized.startsWith('/admin')) return 'admin';
+  if (normalized.startsWith('/about')) return 'about';
+  if (normalized.startsWith('/contact')) return 'contact';
+  if (normalized.startsWith('/privacy') || normalized.startsWith('/cookie')) return 'privacy';
+  if (normalized.startsWith('/terms')) return 'terms';
+  if (normalized.startsWith('/disclaimer')) return 'disclaimer';
+  if (
+    normalized.startsWith('/shipping') ||
+    normalized.startsWith('/refund') ||
+    normalized.startsWith('/return')
+  ) {
+    return 'shipping';
+  }
+  if (
+    normalized.startsWith('/data-deletion') ||
+    normalized.startsWith('/account-deletion') ||
+    normalized.startsWith('/delete-account')
+  ) {
+    return 'data-deletion';
+  }
   return 'store';
 }
 
@@ -462,7 +478,10 @@ function OzaasAppShell() {
             />
           )}
           {isLoginModalOpen && (
-            <AccountModal onOpenAdmin={() => navigateTo('admin')} />
+            <AccountModal
+              onOpenAdmin={() => navigateTo('admin')}
+              onNavigate={navigateTo}
+            />
           )}
           {isLocationModalOpen && <LocationSelectorModal />}
         </Suspense>
