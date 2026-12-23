@@ -1131,20 +1131,28 @@ async function startServer() {
         `<link rel="canonical" href="${escapeHtmlAttr(`${origin}/`)}" />`
       )
       .replace(
+        /<link\s+rel="image_src"\s+href="[^"]*"\s*\/?>/i,
+        `<link rel="image_src" href="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
+      )
+      .replace(
         /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
         `<meta property="og:url" content="${escapeHtmlAttr(`${origin}/`)}" />`
       )
       .replace(
         /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-        `<meta property="og:image" content="${escapeHtmlAttr(`${origin}/og-preview.jpg`)}" />`
+        `<meta property="og:image" content="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
+      )
+      .replace(
+        /<meta\s+property="og:image:url"\s+content="[^"]*"\s*\/?>/i,
+        `<meta property="og:image:url" content="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
       )
       .replace(
         /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i,
-        `<meta property="og:image:secure_url" content="${escapeHtmlAttr(`${origin}/og-preview.jpg`)}" />`
+        `<meta property="og:image:secure_url" content="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
       )
       .replace(
         /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
-        `<meta name="twitter:image" content="${escapeHtmlAttr(`${origin}/og-preview.jpg`)}" />`
+        `<meta name="twitter:image" content="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
       );
 
     const requestedProductId =
@@ -1152,7 +1160,7 @@ async function startServer() {
     if (requestedProductId) {
       const matched = THERMEX_PRODUCTS.find((p) => p.id === requestedProductId);
       if (matched) {
-        const productTitle = escapeHtmlAttr(`${matched.title} | OZAAS Official Thermex™`);
+        const productTitle = escapeHtmlAttr(`${matched.title} | OZAAS Official Thermex`);
         const productDesc = escapeHtmlAttr(
           `${matched.description.slice(0, 150)} · Rs. ${matched.pricePkr.toLocaleString('en-PK')} COD Pakistan.`
         );
@@ -1163,6 +1171,10 @@ async function startServer() {
 
         nextHtml = nextHtml
           .replace(/<title>[^<]*<\/title>/i, `<title>${productTitle}</title>`)
+          .replace(
+            /<link\s+rel="image_src"\s+href="[^"]*"\s*\/?>/i,
+            `<link rel="image_src" href="${absImg}" />`
+          )
           .replace(
             /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
             `<meta property="og:title" content="${productTitle}" />`
@@ -1178,6 +1190,10 @@ async function startServer() {
           .replace(
             /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
             `<meta property="og:image" content="${absImg}" />`
+          )
+          .replace(
+            /<meta\s+property="og:image:url"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:image:url" content="${absImg}" />`
           )
           .replace(
             /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i,

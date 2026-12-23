@@ -13,4 +13,13 @@ Allow: /
 User-agent: Facebot
 Allow: /
 
-Sitemap: https://ozaaspk.com/sitemap.xml
+User-agent: WhatsApp
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+Sitemap: https://ozaas.netlify.app/sitemap.xml
