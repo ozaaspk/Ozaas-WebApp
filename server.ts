@@ -1121,10 +1121,31 @@ async function startServer() {
     const cfg = readAnalyticsConfig();
     const origin = resolvePublicOrigin(req);
     const verifCode = cfg.metaDomainVerification || '';
-    let nextHtml = html.replace(
-      /<meta\s+name="facebook-domain-verification"\s+content="[^"]*"\s*\/?>/i,
-      `<meta name="facebook-domain-verification" content="${escapeHtmlAttr(verifCode)}" />`
-    );
+    let nextHtml = html
+      .replace(
+        /<meta\s+name="facebook-domain-verification"\s+content="[^"]*"\s*\/?>/i,
+        `<meta name="facebook-domain-verification" content="${escapeHtmlAttr(verifCode)}" />`
+      )
+      .replace(
+        /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+        `<link rel="canonical" href="${escapeHtmlAttr(`${origin}/`)}" />`
+      )
+      .replace(
+        /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+        `<meta property="og:url" content="${escapeHtmlAttr(`${origin}/`)}" />`
+      )
+      .replace(
+        /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+        `<meta property="og:image" content="${escapeHtmlAttr(`${origin}/og-preview.jpg`)}" />`
+      )
+      .replace(
+        /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i,
+        `<meta property="og:image:secure_url" content="${escapeHtmlAttr(`${origin}/og-preview.jpg`)}" />`
+      )
+      .replace(
+        /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+        `<meta name="twitter:image" content="${escapeHtmlAttr(`${origin}/og-preview.jpg`)}" />`
+      );
 
     const requestedProductId =
       typeof req.query.product === 'string' ? req.query.product.trim() : '';
@@ -1157,6 +1178,10 @@ async function startServer() {
           .replace(
             /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
             `<meta property="og:image" content="${absImg}" />`
+          )
+          .replace(
+            /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:image:secure_url" content="${absImg}" />`
           )
           .replace(
             /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,

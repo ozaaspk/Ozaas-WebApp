@@ -1,7 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { CartFlyOverlay, FlyingItem } from './components/CartFlyOverlay';
-import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -477,20 +476,6 @@ function OzaasAppShell() {
             Boolean(selectedProduct) ||
             isLoginModalOpen ||
             isLocationModalOpen
-          }
-        />
-
-        <CookieConsentBanner
-          onOpenPrivacy={(r) => navigateTo(r)}
-          hidden={
-            showSplash ||
-            isCartOpen ||
-            isWishlistOpen ||
-            Boolean(quickViewProduct) ||
-            Boolean(selectedProduct) ||
-            isLoginModalOpen ||
-            isLocationModalOpen ||
-            route === 'admin'
           }
         />
 

@@ -399,12 +399,11 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 <AnimatedNumber value={2} useGrouping={false} durationMs={1400} />. Google AdSense, Cookies &amp; GDPR / User Consent
               </h2>
               <p>
-                OZAAS displays a cookie consent banner on first visit so
-                visitors (including EEA, UK, and international users) can choose
-                between Essential Only storage or full analytics and advertising
-                cookies. Third-party vendors, including Google, use cookies
-                (including the DoubleClick / DART cookie) to serve ads based on
-                a visitor&apos;s prior visits to our website or other websites on
+                OZAAS uses essential browser storage for your shopping bag and
+                delivery location, as well as analytics and advertising cookies.
+                Third-party vendors, including Google, use cookies (including
+                the DoubleClick / DART cookie) to serve ads based on a
+                visitor&apos;s prior visits to our website or other websites on
                 the Internet.
               </p>
               <p>
