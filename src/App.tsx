@@ -77,7 +77,7 @@ const ROUTE_TO_PATH: Record<AppRoute, string> = {
 };
 
 const ROUTE_TITLES: Record<AppRoute, string> = {
-  store: 'OZAAS — Ideas Life | Official Thermex™ Store',
+  store: 'OZAAS - Ideas Life | Official Store',
   track: 'Track Your Order — OZAAS (ozaaspk.com)',
   admin: 'Admin Dashboard — OZAAS',
   about: 'About OZAAS — Authorized Thermex™ Store',
