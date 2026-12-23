@@ -7,6 +7,8 @@
 4. `CustomerOrder` terminal state locking: once `status == 'Delivered'`, non-admins cannot modify the order. Non-admins can only update `notes` (plus `updatedAt`) while `status != 'Delivered'`. Only verified admins can transition `status`.
 5. `/admins/{adminId}` cannot be created, updated, or deleted from any client SDK (`allow write: if false;`), preventing self-assigned privilege escalation.
 6. `allow list` on `/orders` strictly enforces `resource.data.userId == request.auth.uid || isBootstrappedAdmin()` with zero `get()` or `exists()` calls inside `list`.
+7. `/adminSettings/owner` is accessible ONLY via `get`, `create`, and `update` by `isBootstrappedAdmin()` (`email_verified == true && email == 'ozaaspk.com@gmail.com'`), with strict key/size/type validation, `ownerUid == request.auth.uid`, immutable `createdAt`, and `list`/`delete` denied.
+8. `/catalog/{productId}` contains zero PII (`visibility == 'storefront'`), allows bounded public reads for storefront sync, and restricts all `create`, `update`, and `delete` operations strictly to verified admins (`isAdmin()`) with `isValidCatalogOverride()` validation and server `request.time`.
 
 ## 2. The "Dirty Dozen" Attack Payloads (Expected: PERMISSION_DENIED)
 1. **Unauthenticated read/write**: Read `/users/u1` or create `/orders/OZ-1` when `request.auth == null`.

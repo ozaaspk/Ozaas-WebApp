@@ -168,6 +168,137 @@
         }
       },
       "required": ["uid"]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Strictly owner-only admin configuration and scrypt passcode hash persistence.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Verified owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "passcodeSalt": {
+          "type": "string",
+          "description": "Hex-encoded scrypt salt for owner admin passcode.",
+          "maxLength": 64
+        },
+        "passcodeHash": {
+          "type": "string",
+          "description": "Hex-encoded scrypt key hash for owner admin passcode.",
+          "maxLength": 256
+        },
+        "passcodeConfigured": {
+          "type": "boolean",
+          "description": "Whether owner has configured a personal admin passcode."
+        },
+        "gaMeasurementId": {
+          "type": "string",
+          "description": "Saved Google Analytics 4 Measurement ID.",
+          "maxLength": 32
+        },
+        "metaPixelId": {
+          "type": "string",
+          "description": "Saved Meta Pixel ID.",
+          "maxLength": 32
+        },
+        "metaDomainVerification": {
+          "type": "string",
+          "description": "Saved Meta domain verification code.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when owner settings were created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when owner settings were last updated."
+        }
+      },
+      "required": ["ownerUid", "createdAt", "updatedAt"]
+    },
+    "CatalogOverride": {
+      "title": "CatalogOverride",
+      "description": "Cross-device catalog override, custom product, or stock-status record published by verified OZAAS admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Product ID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Storefront visibility flag used for clean bounded queries.",
+          "enum": ["storefront"]
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Whether this catalog product has been hidden or deleted by an admin."
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "Whether this product was newly created in Admin Dashboard."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the product.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "description": "OZAAS Thermex department category.",
+          "enum": ["Water Coolers", "Insulated Hotpots", "Vacuum Flasks", "Giftsets"]
+        },
+        "pricePkr": {
+          "type": "number",
+          "description": "Selling price in PKR."
+        },
+        "comparePricePkr": {
+          "type": "number",
+          "description": "Optional compare-at price in PKR."
+        },
+        "stockStatus": {
+          "type": "string",
+          "description": "Live inventory availability status.",
+          "enum": ["In Stock", "Out of Stock"]
+        },
+        "capacityOrSpec": {
+          "type": "string",
+          "description": "Optional product capacity or model specification.",
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "description": "Product description text.",
+          "maxLength": 1000
+        },
+        "image": {
+          "type": "string",
+          "description": "Primary product image URL or path.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO creation timestamp string.",
+          "maxLength": 48
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when catalog item was updated."
+        }
+      },
+      "required": ["id", "visibility", "stockStatus", "pricePkr", "updatedAt"]
     }
   },
   "firestore": {
@@ -182,6 +313,14 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminRole" },
       "description": "Server-managed admin grant records; client writes strictly denied."
+    },
+    "/adminSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSettings" },
+      "description": "Verified store-owner settings and scrypt admin passcode backup isolated strictly to ozaaspk.com@gmail.com."
+    },
+    "/catalog/{productId}": {
+      "schema": { "$ref": "#/entities/CatalogOverride" },
+      "description": "Live storefront catalog overrides, custom items, and stock availability synchronized across all devices."
     }
   }
 }

@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
   Clock,
+  Heart,
   Loader2,
   LogOut,
   MapPin,
-  MessageCircle,
   Package,
   Phone,
   RefreshCw,
@@ -20,9 +20,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
-import { buildWhatsAppUrl, formatPkr } from '../utils/formatters';
+import { buildWhatsAppUrl } from '../utils/formatters';
+import { AnimatedNumber, AnimatedPrice } from './AnimatedNumber';
 import { BrandLogo } from './BrandLogo';
+import { PhoneNumberInput } from './PhoneNumberInput';
 import { ProductVisual } from './ProductVisual';
+import { WhatsAppIcon } from './WhatsAppIcon';
 
 const GoogleLogoSvg: React.FC<{ className?: string }> = ({
   className = 'h-5 w-5',
@@ -68,7 +71,7 @@ export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
     saveUserCheckoutProfile,
     isAdminUser,
   } = useAuth();
-  const { customerLocation } = useStore();
+  const { customerLocation, wishlistCount, openWishlistDrawer } = useStore();
 
   const [phoneInput, setPhoneInput] = useState('');
   const [addressInput, setAddressInput] = useState('');
@@ -239,32 +242,62 @@ export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
                 </div>
 
                 {/* Tabs */}
-                <div className="grid grid-cols-2 gap-1.5 border-b border-gray-200 dark:border-white/10 px-5 py-2.5 bg-white dark:bg-[#0D2728]">
-                  <button
-                    type="button"
-                    onClick={() => openLoginModal('account')}
-                    className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
-                      accountModalTab === 'account'
-                        ? 'bg-emerald-luxury text-white'
-                        : 'text-gray-600 dark:text-[#FAF9F6]/70 hover:bg-gray-100 dark:hover:bg-white/10'
-                    }`}
-                  >
-                    <UserIcon className="h-3.5 w-3.5" />
-                    <span>Saved Details</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openLoginModal('orders')}
-                    className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
-                      accountModalTab === 'orders'
-                        ? 'bg-emerald-luxury text-white'
-                        : 'text-gray-600 dark:text-[#FAF9F6]/70 hover:bg-gray-100 dark:hover:bg-white/10'
-                    }`}
-                  >
-                    <ClipboardList className="h-3.5 w-3.5" />
-                    <span>My Orders ({userOrders.length})</span>
-                  </button>
-                </div>
+                <LayoutGroup id="account-modal-tabs">
+                  <div className="grid grid-cols-2 gap-1.5 border-b border-gray-200 dark:border-white/10 px-5 py-2.5 bg-white dark:bg-[#0D2728]">
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => openLoginModal('account')}
+                      className={`relative min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-colors duration-300 ${
+                        accountModalTab === 'account'
+                          ? 'text-white'
+                          : 'text-gray-600 dark:text-[#FAF9F6]/70 hover:bg-gray-100 dark:hover:bg-white/10'
+                      }`}
+                    >
+                      {accountModalTab === 'account' && (
+                        <motion.span
+                          layoutId="account-tab-pill"
+                          transition={{
+                            type: 'spring',
+                            stiffness: 175,
+                            damping: 24,
+                            mass: 1.05,
+                          }}
+                          className="absolute inset-0 rounded-xl bg-emerald-luxury shadow-xs"
+                        />
+                      )}
+                      <UserIcon className="relative z-10 h-3.5 w-3.5" />
+                      <span className="relative z-10">Saved Details</span>
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => openLoginModal('orders')}
+                      className={`relative min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-colors duration-300 ${
+                        accountModalTab === 'orders'
+                          ? 'text-white'
+                          : 'text-gray-600 dark:text-[#FAF9F6]/70 hover:bg-gray-100 dark:hover:bg-white/10'
+                      }`}
+                    >
+                      {accountModalTab === 'orders' && (
+                        <motion.span
+                          layoutId="account-tab-pill"
+                          transition={{
+                            type: 'spring',
+                            stiffness: 175,
+                            damping: 24,
+                            mass: 1.05,
+                          }}
+                          className="absolute inset-0 rounded-xl bg-emerald-luxury shadow-xs"
+                        />
+                      )}
+                      <ClipboardList className="relative z-10 h-3.5 w-3.5" />
+                      <span className="relative z-10">
+                        My Orders (<AnimatedNumber value={userOrders.length} durationMs={1500} />)
+                      </span>
+                    </motion.button>
+                  </div>
+                </LayoutGroup>
 
                 {/* Body */}
                 <div className="flex-1 overflow-y-auto p-5">
@@ -290,19 +323,14 @@ export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
                           <Phone className="h-3.5 w-3.5 text-[#0F3D3E] dark:text-[#5EEAD4]" />
                           <span>Mobile / WhatsApp Number</span>
                         </label>
-                        <input
+                        <PhoneNumberInput
                           id="account-phone"
-                          type="tel"
-                          inputMode="numeric"
-                          pattern="[0-9+\s\-]*"
-                          autoComplete="tel"
-                          maxLength={32}
                           value={phoneInput}
-                          onChange={(e) =>
-                            setPhoneInput(e.target.value.replace(/[^\d+\s-]/g, ''))
-                          }
-                          placeholder="0300-9208081"
-                          className="font-mono-num mt-1.5 w-full min-h-[44px] rounded-xl border border-gray-200 dark:border-white/15 bg-[#FAF9F6] dark:bg-[#071A1B] px-3.5 text-sm text-[#112425] dark:text-[#FAF9F6] focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
+                          onChange={setPhoneInput}
+                          preferredCountryCode="PK"
+                          className="mt-1.5"
+                          buttonClassName="!bg-[#FAF9F6] dark:!bg-[#071A1B]"
+                          inputClassName="!bg-[#FAF9F6] dark:!bg-[#071A1B]"
                         />
                       </div>
 
@@ -333,6 +361,29 @@ export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
                         <Save className="h-4 w-4" />
                         <span>
                           {savingProfile ? 'Saving...' : 'Save Delivery Details'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeLoginModal();
+                          openWishlistDrawer();
+                        }}
+                        className="min-h-[44px] w-full inline-flex items-center justify-between rounded-xl border border-gray-200 dark:border-white/15 bg-[#FAF9F6] dark:bg-[#071A1B] px-4 py-2.5 text-xs font-semibold text-[#112425] dark:text-[#FAF9F6] hover:border-[#E05A36]/40 transition"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Heart
+                            className={`h-4 w-4 ${
+                              wishlistCount > 0
+                                ? 'text-[#E05A36] dark:text-[#F59E0B] fill-current'
+                                : 'text-[#0F3D3E] dark:text-[#5EEAD4]'
+                            }`}
+                          />
+                          <span>View Saved Wishlist</span>
+                        </span>
+                        <span className="font-mono-num text-[#0F3D3E] dark:text-[#5EEAD4]">
+                          <AnimatedNumber value={wishlistCount} durationMs={1300} /> saved
                         </span>
                       </button>
                     </form>
@@ -372,7 +423,7 @@ export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-gray-500 dark:text-[#FAF9F6]/65">
-                          Showing {userOrders.length} previous{' '}
+                          Showing <AnimatedNumber value={userOrders.length} durationMs={1500} /> previous{' '}
                           {userOrders.length === 1 ? 'order' : 'orders'}
                         </p>
                         <button
@@ -461,11 +512,12 @@ export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
                                       {item.title}
                                     </p>
                                     <p className="font-mono-num text-[11px] text-gray-500 dark:text-[#FAF9F6]/65">
-                                      {item.quantity} × {formatPkr(item.pricePkr)}
+                                      <AnimatedNumber value={item.quantity} durationMs={1400} /> ×{' '}
+                                      <AnimatedPrice amount={item.pricePkr} durationMs={1650} />
                                     </p>
                                   </div>
                                   <span className="font-mono-num text-xs font-semibold text-[#112425] dark:text-[#FAF9F6] shrink-0">
-                                    {formatPkr(item.pricePkr * item.quantity)}
+                                    <AnimatedPrice amount={item.pricePkr * item.quantity} durationMs={1700} />
                                   </span>
                                 </div>
                               ))}
@@ -490,13 +542,15 @@ export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
 
                             <div className="flex items-center justify-between border-t border-gray-200/80 dark:border-white/10 pt-2 text-xs">
                               <div className="font-mono-num text-[11px] text-gray-500 dark:text-[#FAF9F6]/65">
-                                Subtotal {formatPkr(order.subtotalPkr)} · Delivery{' '}
-                                {order.deliveryFeePkr === 0
-                                  ? 'Free'
-                                  : formatPkr(order.deliveryFeePkr)}
+                                Subtotal <AnimatedPrice amount={order.subtotalPkr} durationMs={1700} /> · Delivery{' '}
+                                {order.deliveryFeePkr === 0 ? (
+                                  'Free'
+                                ) : (
+                                  <AnimatedPrice amount={order.deliveryFeePkr} durationMs={1650} />
+                                )}
                               </div>
                               <span className="font-mono-num font-bold text-[#112425] dark:text-[#FAF9F6]">
-                                {formatPkr(order.totalPkr)}
+                                <AnimatedPrice amount={order.totalPkr} durationMs={1750} />
                               </span>
                             </div>
 
@@ -508,7 +562,7 @@ export const AccountModal: React.FC<{ onOpenAdmin?: () => void }> = ({
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] hover:underline"
                             >
-                              <MessageCircle className="h-3.5 w-3.5" />
+                              <WhatsAppIcon className="h-3.5 w-3.5" />
                               <span>Need help on WhatsApp?</span>
                             </a>
                           </div>

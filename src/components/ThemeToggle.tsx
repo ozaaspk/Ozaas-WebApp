@@ -39,7 +39,7 @@ export const ThemeToggle: React.FC<{ className?: string }> = ({
       {/* Spring sliding thumb */}
       <motion.span
         layout
-        transition={{ type: 'spring', stiffness: 520, damping: 32 }}
+        transition={{ type: 'spring', stiffness: 175, damping: 24, mass: 1.05 }}
         className={`absolute flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full shadow-sm ${
           isDark
             ? 'right-0.5 sm:right-1 bg-[#0F3D3E] text-[#F59E0B] border border-white/15'

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import dotenv from 'dotenv';
 import express from 'express';
 import {
@@ -14,18 +15,51 @@ import {
 import type { DeliveryConfig, DeliveryZone } from './server/deliveryCalculator.ts';
 import {
   buildAnalyticsReport,
+  extractGa4MeasurementId,
+  extractMetaDomainVerification,
+  extractMetaPixelId,
   readAnalyticsConfig,
   recordAnalyticsEvents,
   writeAnalyticsConfig,
+  writeMetaAdsConfig,
 } from './server/analyticsStore.ts';
 import type { AnalyticsRange } from './server/analyticsStore.ts';
+import { forwardEventsToMetaCapi } from './server/metaCapi.ts';
+import type { IncomingTrackItem } from './server/metaCapi.ts';
+import { THERMEX_PRODUCTS } from './src/data/thermexCatalog.ts';
 import {
+  applySecurityHeaders,
+  createRateLimiter,
+  getSecurityShieldReport,
+  scanAndSanitizeRequest,
+} from './server/securityShield.ts';
+import {
+  cleanLocationDisplayLabel,
   detectDeliveryZoneFromCoords,
   findNearestKarachiNeighborhood,
   isWithinKarachiBounds,
   isWithinPakistanBounds,
   KARACHI_NEIGHBORHOODS,
 } from './src/data/karachiAreas.ts';
+import {
+  listAllCountries,
+  listAreasForCity,
+  listCitiesByState,
+  listStatesByCountry,
+} from './server/locationDirectory.ts';
+import { createCustomerReview, readReviews } from './server/reviewsStore.ts';
+import {
+  findOrderForTracking,
+  readStoredOrders,
+  saveServerOrder,
+  updateServerOrderStatus,
+} from './server/ordersStore.ts';
+import {
+  markCatalogDeleted,
+  readCatalogOverrides,
+  resetAllCatalogOverrides,
+  upsertCatalogOverride,
+} from './server/catalogStore.ts';
 
 dotenv.config();
 
@@ -241,6 +275,7 @@ async function resolveDrivingDistanceKm(params: {
               'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration',
               'X-Goog-Maps-Solution-ID': 'gmp_mcp_codeassist_v1_aistudio',
             },
+            signal: AbortSignal.timeout(2200),
             body: JSON.stringify({
               origin: {
                 location: {
@@ -297,7 +332,132 @@ async function resolveDrivingDistanceKm(params: {
 async function startServer() {
   const app = express();
   const httpServer = http.createServer(app);
-  app.use(express.json({ limit: '1mb' }));
+  app.disable('x-powered-by');
+  app.use(applySecurityHeaders);
+  app.use(express.json({ limit: '2mb' }));
+
+  const UPLOADS_DIR = path.resolve(process.cwd(), 'public', 'assets', 'uploads');
+  app.use(
+    '/assets/uploads',
+    express.static(UPLOADS_DIR, {
+      maxAge: '30d',
+      setHeaders(res) {
+        res.setHeader('Cache-Control', 'public, max-age=2592000');
+      },
+    })
+  );
+
+  const apiFloodLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 600,
+    label: 'api-general',
+  });
+  const adminAuthLimiter = createRateLimiter({
+    windowMs: 5 * 60 * 1000,
+    maxRequests: 30,
+    label: 'admin-auth',
+  });
+  const reviewSubmitLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 20,
+    label: 'customer-reviews',
+  });
+  const orderCreateLimiter = createRateLimiter({
+    windowMs: 5 * 60 * 1000,
+    maxRequests: 30,
+    label: 'order-create',
+  });
+  const orderTrackLimiter = createRateLimiter({
+    windowMs: 5 * 60 * 1000,
+    maxRequests: 45,
+    label: 'order-tracking',
+  });
+
+  app.use('/api', (req, res, next) => {
+    // Allow authenticated admin requests to bypass the storefront flood bucket
+    // while keeping strict brute-force limits on auth endpoints below.
+    const authHeader = req.headers.authorization;
+    if (
+      authHeader?.startsWith('Bearer ') &&
+      verifyAdminToken(authHeader.slice('Bearer '.length).trim())
+    ) {
+      next();
+      return;
+    }
+    apiFloodLimiter(req, res, next);
+  });
+  app.use('/api', scanAndSanitizeRequest);
+  app.use('/api/admin/login', adminAuthLimiter);
+  app.use('/api/admin/setup', adminAuthLimiter);
+  app.use('/api/admin/google-login', adminAuthLimiter);
+  app.use('/api/admin/set-passcode', adminAuthLimiter);
+  app.use('/api/admin/sync-passcode', adminAuthLimiter);
+
+  // Serve Google AdSense & Search Engine verification files directly with crisp headers
+  app.get(['/ads.txt', '/robots.txt', '/sitemap.xml'], (req, res, next) => {
+    const publicFile = path.resolve(
+      process.cwd(),
+      'public',
+      req.path.replace(/^\//, '')
+    );
+    if (!fs.existsSync(publicFile)) {
+      next();
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    if (req.path.endsWith('.xml')) {
+      res.type('application/xml');
+    } else {
+      res.type('text/plain; charset=utf-8');
+    }
+    res.sendFile(publicFile);
+  });
+
+  // Cache static product/hero images aggressively and negotiate WebP (~74% smaller) automatically
+  const publicAssetsDir = path.resolve(process.cwd(), 'public', 'assets');
+  const distAssetsDir = path.resolve(process.cwd(), 'dist', 'assets');
+  app.use('/assets', (req, res, next) => {
+    res.setHeader(
+      'Cache-Control',
+      IS_PRODUCTION
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=86400, stale-while-revalidate=604800'
+    );
+    res.setHeader('Vary', 'Accept');
+
+    const acceptHeader = req.headers.accept || '';
+    if (
+      (req.method === 'GET' || req.method === 'HEAD') &&
+      acceptHeader.includes('image/webp') &&
+      /\.(jpe?g|png)$/i.test(req.path)
+    ) {
+      let decodedRel = '';
+      try {
+        decodedRel = decodeURIComponent(req.path).replace(/^\/+/, '');
+      } catch {
+        next();
+        return;
+      }
+      const baseDir =
+        IS_PRODUCTION && fs.existsSync(distAssetsDir)
+          ? distAssetsDir
+          : publicAssetsDir;
+      const targetWebp = path.resolve(baseDir, `${decodedRel}.webp`);
+      if (
+        targetWebp.startsWith(baseDir + path.sep) &&
+        fs.existsSync(targetWebp)
+      ) {
+        res.type('image/webp');
+        res.sendFile(targetWebp);
+        return;
+      }
+    }
+    next();
+  });
+
+  app.get('/api/admin/security-status', requireAdminAuth, (_req, res) => {
+    res.json(getSecurityShieldReport());
+  });
 
   // --- Admin Auth Status / First-Run Setup / Login ---
   app.get('/api/admin/auth-status', (_req, res) => {
@@ -347,7 +507,7 @@ async function startServer() {
       return;
     }
 
-    res.json({ token: signAdminToken() });
+    res.json({ token: signAdminToken(), authRecord: record });
   });
 
   app.post('/api/admin/set-passcode', requireAdminAuth, (req, res) => {
@@ -372,7 +532,93 @@ async function startServer() {
     fs.writeFileSync(tmpPath, JSON.stringify(record, null, 2), 'utf8');
     fs.renameSync(tmpPath, AUTH_FILE_PATH);
 
-    res.json({ ok: true });
+    res.json({ ok: true, authRecord: record });
+  });
+
+  async function verifyFirebaseOwnerIdToken(idToken: string): Promise<boolean> {
+    if (!idToken) return false;
+    let firebaseApiKey = '';
+    try {
+      const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+      if (fs.existsSync(cfgPath)) {
+        const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as {
+          apiKey?: string;
+        };
+        firebaseApiKey = cfg.apiKey?.trim() || '';
+      }
+    } catch {
+      // Ignore config read error
+    }
+    if (!firebaseApiKey) return false;
+
+    const lookupResp = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+
+    const lookupData = (await lookupResp.json().catch(() => ({}))) as {
+      users?: { email?: string; emailVerified?: boolean }[];
+    };
+
+    const matchedUser = lookupData.users?.[0];
+    const verifiedEmail = matchedUser?.email?.toLowerCase() || '';
+    return (
+      lookupResp.ok &&
+      Boolean(matchedUser?.emailVerified) &&
+      verifiedEmail === 'ozaaspk.com@gmail.com'
+    );
+  }
+
+  app.post('/api/admin/sync-passcode', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    const bearerToken =
+      authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.slice('Bearer '.length).trim()
+        : '';
+    const hasValidAdminBearer = bearerToken ? verifyAdminToken(bearerToken) : false;
+
+    const idToken =
+      typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '';
+
+    try {
+      const authorized =
+        hasValidAdminBearer || (await verifyFirebaseOwnerIdToken(idToken));
+      if (!authorized) {
+        res.status(403).json({
+          error:
+            'Only the verified OZAAS store owner can sync the saved passcode.',
+        });
+        return;
+      }
+    } catch {
+      res.status(502).json({ error: 'Unable to verify owner authorization.' });
+      return;
+    }
+
+    const salt =
+      typeof req.body?.salt === 'string' ? req.body.salt.trim().toLowerCase() : '';
+    const hash =
+      typeof req.body?.hash === 'string' ? req.body.hash.trim().toLowerCase() : '';
+    if (!/^[0-9a-f]{32}$/.test(salt) || !/^[0-9a-f]{128}$/.test(hash)) {
+      res.status(400).json({ error: 'Invalid passcode hash format.' });
+      return;
+    }
+
+    ensureDataDir();
+    const claimedAt =
+      typeof req.body?.claimedAt === 'string' && req.body.claimedAt.length <= 40
+        ? req.body.claimedAt
+        : new Date().toISOString();
+    const record: StoredAdminAuth = { salt, hash, claimedAt };
+    const tmpPath = `${AUTH_FILE_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(record, null, 2), 'utf8');
+    fs.renameSync(tmpPath, AUTH_FILE_PATH);
+
+    res.json({ ok: true, usesCustomPasscode: true });
   });
 
   app.post('/api/admin/login', (req, res) => {
@@ -422,45 +668,9 @@ async function startServer() {
       return;
     }
 
-    let firebaseApiKey = '';
     try {
-      const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-      if (fs.existsSync(cfgPath)) {
-        const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as {
-          apiKey?: string;
-        };
-        firebaseApiKey = cfg.apiKey?.trim() || '';
-      }
-    } catch {
-      // Ignore config read error
-    }
-
-    if (!firebaseApiKey) {
-      res.status(500).json({ error: 'Firebase configuration missing on server.' });
-      return;
-    }
-
-    try {
-      const lookupResp = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-        }
-      );
-
-      const lookupData = (await lookupResp.json().catch(() => ({}))) as {
-        users?: { email?: string; emailVerified?: boolean }[];
-      };
-
-      const matchedUser = lookupData.users?.[0];
-      const verifiedEmail = matchedUser?.email?.toLowerCase() || '';
-      const isVerifiedOwner =
-        Boolean(matchedUser?.emailVerified) &&
-        verifiedEmail === 'ozaaspk.com@gmail.com';
-
-      if (!lookupResp.ok || !isVerifiedOwner) {
+      const isVerifiedOwner = await verifyFirebaseOwnerIdToken(idToken);
+      if (!isVerifiedOwner) {
         res.status(403).json({
           error:
             'Only the verified OZAAS store owner Google account (ozaaspk.com@gmail.com) can unlock Admin access.',
@@ -612,6 +822,7 @@ async function startServer() {
 
         const resp = await fetch(url.toString(), {
           method: 'GET',
+          signal: AbortSignal.timeout(2200),
           headers: {
             'Content-Type': 'application/json',
             'X-Goog-Api-Key': mapsKey,
@@ -674,13 +885,11 @@ async function startServer() {
                     n.label.split('(')[0].split('-')[0].trim().toLowerCase()
                   )
               );
-              areaLabel = matchedKnown?.label || sublocality || nearest.label;
+              areaLabel = matchedKnown?.label || sublocality || cleanLocationDisplayLabel(nearest.label);
             } else {
               deliveryZone = 'nationwide';
               outsideKarachi = true;
-              areaLabel = localityComp
-                ? `${localityComp}, Pakistan`
-                : nearest.label;
+              areaLabel = localityComp || cleanLocationDisplayLabel(nearest.label);
             }
           }
         }
@@ -690,8 +899,8 @@ async function startServer() {
     }
 
     res.json({
-      areaLabel,
-      formattedAddress,
+      areaLabel: cleanLocationDisplayLabel(areaLabel),
+      formattedAddress: cleanLocationDisplayLabel(formattedAddress),
       lat,
       lng,
       deliveryZone,
@@ -700,10 +909,87 @@ async function startServer() {
     });
   });
 
+  function sendCompressedLocationJson(
+    req: express.Request,
+    res: express.Response,
+    payload: unknown
+  ) {
+    res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+    const acceptEnc = req.headers['accept-encoding'] || '';
+    const rawJson = JSON.stringify(payload);
+    if (rawJson.length > 1024 && acceptEnc.includes('gzip')) {
+      const gz = zlib.gzipSync(rawJson);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.send(gz);
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.send(rawJson);
+  }
+
+  // --- Hierarchical Location Directory (Countries -> States -> Cities -> Areas & Streets) ---
+  app.get('/api/locations/countries', (req, res) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 80) : '';
+    sendCompressedLocationJson(req, res, { countries: listAllCountries(q) });
+  });
+
+  app.get('/api/locations/states', (req, res) => {
+    const countryCode =
+      typeof req.query.countryCode === 'string'
+        ? req.query.countryCode.slice(0, 8)
+        : 'PK';
+    const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 80) : '';
+    sendCompressedLocationJson(req, res, {
+      states: listStatesByCountry(countryCode, q),
+    });
+  });
+
+  app.get('/api/locations/cities', (req, res) => {
+    const countryCode =
+      typeof req.query.countryCode === 'string'
+        ? req.query.countryCode.slice(0, 8)
+        : 'PK';
+    const stateCode =
+      typeof req.query.stateCode === 'string'
+        ? req.query.stateCode.slice(0, 16)
+        : 'SD';
+    const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 80) : '';
+    sendCompressedLocationJson(req, res, {
+      cities: listCitiesByState(countryCode, stateCode, q),
+    });
+  });
+
+  app.get('/api/locations/areas', (req, res) => {
+    const countryCode =
+      typeof req.query.countryCode === 'string'
+        ? req.query.countryCode.slice(0, 8)
+        : 'PK';
+    const stateCode =
+      typeof req.query.stateCode === 'string'
+        ? req.query.stateCode.slice(0, 16)
+        : 'SD';
+    const cityName =
+      typeof req.query.cityName === 'string'
+        ? req.query.cityName.slice(0, 80)
+        : 'Karachi';
+    const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 80) : '';
+    sendCompressedLocationJson(req, res, {
+      areas: listAreasForCity(countryCode, stateCode, cityName, q),
+    });
+  });
+
   // --- Backend-Only Delivery Fee Calculation Endpoint (Local + Nationwide + Worldwide) ---
   app.post('/api/delivery/calculate', async (req, res) => {
     const body = req.body ?? {};
     const outsideKarachi = Boolean(body.outsideKarachi);
+    const areaLabel =
+      typeof body.areaLabel === 'string' ? body.areaLabel.slice(0, 120) : undefined;
+    const rawWeight = Number(body.cartWeightKg);
+    const cartWeightKg =
+      Number.isFinite(rawWeight) && rawWeight > 0 ? Math.min(200, rawWeight) : 1;
+
     const requestedZone =
       body.deliveryZone === 'local' ||
       body.deliveryZone === 'nationwide' ||
@@ -711,22 +997,58 @@ async function startServer() {
         ? (body.deliveryZone as DeliveryZone)
         : undefined;
 
-    const { distanceKm, quotaExceeded } = await resolveDrivingDistanceKm({
-      distance_km: body.distance_km,
-      customerLat: body.customerLat,
-      customerLng: body.customerLng,
-    });
+    const latRaw = body.customerLat ?? body.lat;
+    const lngRaw = body.customerLng ?? body.lng;
+    const latNum =
+      latRaw !== undefined && latRaw !== null && latRaw !== '' ? Number(latRaw) : NaN;
+    const lngNum =
+      lngRaw !== undefined && lngRaw !== null && lngRaw !== '' ? Number(lngRaw) : NaN;
 
-    const effectiveDistanceKm =
-      distanceKm !== null && distanceKm >= 0 ? distanceKm : 15;
+    const combinedLabel = `${areaLabel || ''} ${typeof body.formattedAddress === 'string' ? body.formattedAddress : ''}`.toLowerCase();
+    const looksInternational =
+      /\b(uae|dubai|abu dhabi|sharjah|saudi|riyadh|jeddah|qatar|doha|kuwait|oman|bahrain|united kingdom|london|manchester|birmingham|united states|new york|canada|toronto|australia|sydney|germany|turkey|malaysia)\b/.test(
+        combinedLabel
+      );
+    const looksOutsideKarachiPk =
+      !combinedLabel.includes('karachi') &&
+      /\b(lahore|islamabad|rawalpindi|faisalabad|multan|peshawar|quetta|hyderabad|gujranwala|sialkot|bahawalpur|sukkur|abbottabad|sargodha|mardan|larkana|mirpurkhas|nawabshah|gwadar|gilgit|skardu|muzaffarabad|mirpur|punjab|balochistan|kpk|khyber)\b/.test(
+        combinedLabel
+      );
 
-    const latNum = Number(body.customerLat);
-    const lngNum = Number(body.customerLng);
-    const inferredZone: DeliveryZone | undefined =
+    const inferredZone: DeliveryZone =
       requestedZone ||
       (Number.isFinite(latNum) && Number.isFinite(lngNum)
         ? detectDeliveryZoneFromCoords(latNum, lngNum)
-        : undefined);
+        : looksInternational
+        ? 'international'
+        : outsideKarachi || looksOutsideKarachiPk
+        ? 'nationwide'
+        : 'local');
+
+    // Only query Google Routes driving distance for Karachi local rider dispatches
+    let distanceKm: number | null = null;
+    let quotaExceeded = false;
+    if (inferredZone === 'local') {
+      const resolved = await resolveDrivingDistanceKm({
+        distance_km: body.distance_km,
+        customerLat: latRaw,
+        customerLng: lngRaw,
+      });
+      distanceKm = resolved.distanceKm;
+      quotaExceeded = resolved.quotaExceeded;
+    } else if (
+      Number.isFinite(latNum) &&
+      Number.isFinite(lngNum) &&
+      latNum >= -90 &&
+      latNum <= 90 &&
+      lngNum >= -180 &&
+      lngNum <= 180
+    ) {
+      distanceKm = estimateKarachiRoadDistanceKm(latNum, lngNum);
+    }
+
+    const effectiveDistanceKm =
+      distanceKm !== null && distanceKm >= 0 ? distanceKm : 15;
 
     const config = readDeliveryConfig();
     const result = calculateDeliveryFee({
@@ -734,36 +1056,210 @@ async function startServer() {
       config,
       deliveryZone: inferredZone,
       outsideKarachi,
+      areaLabel,
+      cartWeightKg,
     });
 
     res.json({
       deliverable: true,
       delivery_zone: result.delivery_zone,
       delivery_tier_label: result.delivery_tier_label,
+      estimated_days: result.estimated_days,
+      parcel_weight_kg: result.parcel_weight_kg,
+      distance_km: result.distance_km,
       total_delivery_fee_pkr: result.total_delivery_fee_pkr,
       currency: 'PKR',
       quotaExceeded,
     });
   });
 
+  function resolvePublicOrigin(req: express.Request): string {
+    const envOrigin = process.env.APP_URL?.trim().replace(/\/+$/, '');
+    if (envOrigin && /^https?:\/\//i.test(envOrigin)) {
+      return envOrigin;
+    }
+    const rawHost =
+      typeof req.headers['x-forwarded-host'] === 'string'
+        ? req.headers['x-forwarded-host'].split(',')[0].trim()
+        : req.headers.host;
+    const rawProto =
+      typeof req.headers['x-forwarded-proto'] === 'string'
+        ? req.headers['x-forwarded-proto'].split(',')[0].trim()
+        : req.protocol || 'https';
+    if (rawHost && /^[a-zA-Z0-9.:-]+$/.test(rawHost)) {
+      const safeProto = rawProto === 'http' ? 'http' : 'https';
+      return `${safeProto}://${rawHost}`;
+    }
+    return 'https://ozaaspk.com';
+  }
+
+  function escapeHtmlAttr(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function escapeCsvCell(value: string | number | undefined): string {
+    const raw = value === undefined ? '' : String(value);
+    const cleaned = raw.replace(/\r?\n/g, ' ').trim();
+    if (/[",]/.test(cleaned)) {
+      return `"${cleaned.replace(/"/g, '""')}"`;
+    }
+    return cleaned;
+  }
+
+  function mapGoogleProductCategory(category: string): string {
+    if (category === 'Water Coolers') return 'Home & Garden > Kitchen & Dining > Kitchen Appliances > Water Coolers';
+    if (category === 'Insulated Hotpots') return 'Home & Garden > Kitchen & Dining > Cookware & Bakeware';
+    if (category === 'Giftsets') return 'Home & Garden > Kitchen & Dining > Tableware';
+    return 'Home & Garden > Kitchen & Dining > Food & Beverage Carriers > Thermoses';
+  }
+
+  function injectMetaServerTags(html: string, req: express.Request): string {
+    const cfg = readAnalyticsConfig();
+    const origin = resolvePublicOrigin(req);
+    const verifCode = cfg.metaDomainVerification || '';
+    let nextHtml = html.replace(
+      /<meta\s+name="facebook-domain-verification"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="facebook-domain-verification" content="${escapeHtmlAttr(verifCode)}" />`
+    );
+
+    const requestedProductId =
+      typeof req.query.product === 'string' ? req.query.product.trim() : '';
+    if (requestedProductId) {
+      const matched = THERMEX_PRODUCTS.find((p) => p.id === requestedProductId);
+      if (matched) {
+        const productTitle = escapeHtmlAttr(`${matched.title} | OZAAS Official Thermex™`);
+        const productDesc = escapeHtmlAttr(
+          `${matched.description.slice(0, 150)} · Rs. ${matched.pricePkr.toLocaleString('en-PK')} COD Pakistan.`
+        );
+        const absImg = escapeHtmlAttr(
+          matched.image.startsWith('http') ? matched.image : `${origin}${matched.image}`
+        );
+        const absUrl = escapeHtmlAttr(`${origin}/?product=${encodeURIComponent(matched.id)}`);
+
+        nextHtml = nextHtml
+          .replace(/<title>[^<]*<\/title>/i, `<title>${productTitle}</title>`)
+          .replace(
+            /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:title" content="${productTitle}" />`
+          )
+          .replace(
+            /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:description" content="${productDesc}" />`
+          )
+          .replace(
+            /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:url" content="${absUrl}" />`
+          )
+          .replace(
+            /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:image" content="${absImg}" />`
+          )
+          .replace(
+            /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:type" content="product" />\n    <meta property="product:brand" content="Thermex" />\n    <meta property="product:availability" content="${matched.stockStatus === 'Out of Stock' ? 'out of stock' : 'in stock'}" />\n    <meta property="product:condition" content="new" />\n    <meta property="product:price:amount" content="${matched.pricePkr}" />\n    <meta property="product:price:currency" content="PKR" />\n    <meta property="product:retailer_item_id" content="${escapeHtmlAttr(matched.id)}" />`
+          )
+          .replace(
+            /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+            `<meta name="twitter:title" content="${productTitle}" />`
+          )
+          .replace(
+            /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+            `<meta name="twitter:description" content="${productDesc}" />`
+          )
+          .replace(
+            /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+            `<meta name="twitter:image" content="${absImg}" />`
+          );
+      }
+    }
+
+    return nextHtml;
+  }
+
+  // --- Meta Commerce Manager / Advantage+ Catalog Data Feed (CSV) ---
+  app.get(['/meta-catalog.csv', '/api/meta/catalog.csv'], (req, res) => {
+    const origin = resolvePublicOrigin(req);
+    const header = [
+      'id',
+      'title',
+      'description',
+      'availability',
+      'condition',
+      'price',
+      'sale_price',
+      'link',
+      'image_link',
+      'brand',
+      'google_product_category',
+      'item_group_id',
+      'custom_label_0',
+    ].join(',');
+
+    const rows = THERMEX_PRODUCTS.map((p) => {
+      const hasDiscount =
+        typeof p.comparePricePkr === 'number' && p.comparePricePkr > p.pricePkr;
+      const regularPrice = hasDiscount
+        ? `${p.comparePricePkr}.00 PKR`
+        : `${p.pricePkr}.00 PKR`;
+      const salePrice = hasDiscount ? `${p.pricePkr}.00 PKR` : '';
+      const imgUrl = p.image.startsWith('http')
+        ? p.image
+        : `${origin}${p.image.startsWith('/') ? '' : '/'}${p.image}`;
+      const productUrl = `${origin}/?product=${encodeURIComponent(p.id)}`;
+      const availability =
+        p.stockStatus === 'Out of Stock' ? 'out of stock' : 'in stock';
+
+      return [
+        escapeCsvCell(p.id),
+        escapeCsvCell(p.title),
+        escapeCsvCell(p.description),
+        escapeCsvCell(availability),
+        'new',
+        escapeCsvCell(regularPrice),
+        escapeCsvCell(salePrice),
+        escapeCsvCell(productUrl),
+        escapeCsvCell(imgUrl),
+        escapeCsvCell(p.brand || 'Thermex'),
+        escapeCsvCell(mapGoogleProductCategory(p.category)),
+        escapeCsvCell(p.series || p.category),
+        escapeCsvCell(p.category),
+      ].join(',');
+    });
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=900');
+    res.send([header, ...rows].join('\n'));
+  });
+
   // --- Real Traffic, Views, Impressions & Clicks Analytics Endpoints ---
   app.get('/api/analytics/config', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const cfg = readAnalyticsConfig();
-    res.json({ measurementId: cfg.gaMeasurementId });
+    res.json({
+      measurementId: cfg.gaMeasurementId,
+      metaPixelId: cfg.metaPixelId,
+      metaDomainVerification: cfg.metaDomainVerification,
+    });
   });
 
   app.post('/api/analytics/track', (req, res) => {
     const body = req.body ?? {};
-    const eventsList = Array.isArray(body.events)
+    const eventsList: IncomingTrackItem[] = Array.isArray(body.events)
       ? body.events
       : body.type
       ? [body]
       : [];
     const recorded = recordAnalyticsEvents(eventsList);
+    forwardEventsToMetaCapi(eventsList, req);
     res.json({ ok: true, recorded });
   });
 
   app.get('/api/admin/analytics', requireAdminAuth, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const rawRange =
       typeof req.query.range === 'string' ? req.query.range : '30d';
     const range: AnalyticsRange =
@@ -777,38 +1273,313 @@ async function startServer() {
   });
 
   app.post('/api/admin/analytics-config', requireAdminAuth, (req, res) => {
-    const rawId =
+    const rawInput =
       typeof req.body?.measurementId === 'string'
-        ? req.body.measurementId.trim().toUpperCase()
+        ? req.body.measurementId.trim()
         : '';
-    if (rawId && !/^G-[A-Z0-9]{6,16}$/.test(rawId)) {
+    const extractedId = rawInput ? extractGa4MeasurementId(rawInput) : '';
+    if (rawInput && !/^G-[A-Z0-9]{6,16}$/.test(extractedId)) {
       res.status(400).json({
         error:
           'Enter a valid Google Analytics 4 Measurement ID starting with G- (e.g. G-ABC123XYZ).',
       });
       return;
     }
-    const saved = writeAnalyticsConfig(rawId);
+    const saved = writeAnalyticsConfig(extractedId);
     res.json({ ok: true, measurementId: saved.gaMeasurementId });
+  });
+
+  app.post('/api/admin/meta-config', requireAdminAuth, (req, res) => {
+    const body = req.body ?? {};
+    const hasPixelField = body.metaPixelId !== undefined;
+    const rawPixel =
+      typeof body.metaPixelId === 'string' ? body.metaPixelId.trim() : '';
+    const extractedPixel = rawPixel ? extractMetaPixelId(rawPixel) : '';
+    if (hasPixelField && rawPixel && !/^\d{10,20}$/.test(extractedPixel)) {
+      res.status(400).json({
+        error:
+          'Enter a valid numeric Meta Pixel ID (12–18 digits) or paste the full Meta Pixel code.',
+      });
+      return;
+    }
+
+    const hasDomainField = body.metaDomainVerification !== undefined;
+    const rawDomain =
+      typeof body.metaDomainVerification === 'string'
+        ? body.metaDomainVerification.trim()
+        : '';
+    const extractedDomain = rawDomain
+      ? extractMetaDomainVerification(rawDomain)
+      : '';
+    if (
+      hasDomainField &&
+      rawDomain &&
+      !/^[a-zA-Z0-9_-]{8,80}$/.test(extractedDomain)
+    ) {
+      res.status(400).json({
+        error:
+          'Enter a valid Meta domain verification code or paste the full <meta name="facebook-domain-verification" ...> tag.',
+      });
+      return;
+    }
+
+    let capiUpdate: string | null | undefined = undefined;
+    if (body.clearCapiToken === true) {
+      capiUpdate = null;
+    } else if (typeof body.metaCapiAccessToken === 'string') {
+      const trimmedToken = body.metaCapiAccessToken.trim();
+      if (trimmedToken) {
+        capiUpdate = trimmedToken;
+      }
+    }
+
+    const saved = writeMetaAdsConfig({
+      metaPixelId: hasPixelField ? extractedPixel : undefined,
+      metaDomainVerification: hasDomainField ? extractedDomain : undefined,
+      metaCapiAccessToken: capiUpdate,
+      metaTestEventCode:
+        typeof body.metaTestEventCode === 'string'
+          ? body.metaTestEventCode
+          : undefined,
+    });
+
+    res.json({
+      ok: true,
+      metaPixelId: saved.metaPixelId,
+      metaDomainVerification: saved.metaDomainVerification,
+      hasMetaCapiToken: Boolean(saved.metaCapiAccessToken),
+      metaTestEventCode: saved.metaTestEventCode || '',
+    });
+  });
+
+  // --- Verified Customer Reviews & Photo Uploads ---
+  app.get('/api/reviews', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const productId =
+      typeof req.query.productId === 'string' ? req.query.productId.slice(0, 80) : undefined;
+    const reviews = readReviews(productId);
+    res.json({ reviews });
+  });
+
+  app.post('/api/reviews', reviewSubmitLimiter, (req, res) => {
+    try {
+      const review = createCustomerReview(req.body ?? {});
+      res.status(201).json({ review });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to submit review.';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  // --- Cross-Device Orders & Guest Order Tracking ---
+  app.post('/api/orders', orderCreateLimiter, (req, res) => {
+    const result = saveServerOrder(req.body ?? {});
+    if (result.error || !result.order) {
+      res.status(400).json({ error: result.error || 'Could not save order.' });
+      return;
+    }
+    res.status(201).json({ ok: true, order: result.order });
+  });
+
+  app.post('/api/orders/track', orderTrackLimiter, (req, res) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const orderId = typeof body.orderId === 'string' ? body.orderId : '';
+    const phoneLast4 =
+      typeof body.phoneLast4 === 'string' ? body.phoneLast4 : '';
+    const result = findOrderForTracking(orderId, phoneLast4);
+    if (result.error || !result.order) {
+      res.status(404).json({
+        error:
+          result.error ||
+          'Order could not be found. Check your Order ID and last 4 phone digits.',
+      });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ order: result.order });
+  });
+
+  app.get('/api/admin/orders', requireAdminAuth, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ orders: readStoredOrders() });
+  });
+
+  app.put('/api/admin/orders/:id/status', requireAdminAuth, (req, res) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const status = body.status;
+    if (
+      status !== 'Pending' &&
+      status !== 'Out for Delivery - Ozaas Rider' &&
+      status !== 'Delivered'
+    ) {
+      res.status(400).json({ error: 'Invalid order status value.' });
+      return;
+    }
+
+    let updated = updateServerOrderStatus(req.params.id, status);
+    if (!updated && body.order && typeof body.order === 'object') {
+      const saved = saveServerOrder({
+        ...(body.order as Record<string, unknown>),
+        id: req.params.id,
+      });
+      if (saved.order) {
+        updated = updateServerOrderStatus(saved.order.id, status) || saved.order;
+      }
+    }
+
+    if (!updated) {
+      res.status(404).json({ error: 'Order record not found on server.' });
+      return;
+    }
+
+    res.json({ ok: true, order: updated });
+  });
+
+  // --- Cross-Device Catalog Overrides & Admin Image Upload ---
+  app.get('/api/catalog', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ overrides: readCatalogOverrides() });
+  });
+
+  app.put('/api/admin/catalog/:id', requireAdminAuth, (req, res) => {
+    const override = upsertCatalogOverride(
+      req.params.id,
+      (req.body ?? {}) as Record<string, unknown>
+    );
+    if (!override) {
+      res.status(400).json({ error: 'Invalid product ID.' });
+      return;
+    }
+    res.json({ ok: true, override });
+  });
+
+  app.delete('/api/admin/catalog/:id', requireAdminAuth, (req, res) => {
+    markCatalogDeleted(req.params.id);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/admin/catalog/reset', requireAdminAuth, (_req, res) => {
+    resetAllCatalogOverrides();
+    res.json({ ok: true });
+  });
+
+  app.post('/api/admin/upload-image', requireAdminAuth, (req, res) => {
+    try {
+      const dataUrl =
+        typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
+      const match = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(
+        dataUrl
+      );
+      if (!match) {
+        res
+          .status(400)
+          .json({ error: 'Only JPEG, PNG, or WebP images are supported.' });
+        return;
+      }
+
+      const rawExt = match[1].toLowerCase();
+      const ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
+      const buffer = Buffer.from(match[2], 'base64');
+      if (buffer.length === 0 || buffer.length > 900 * 1024) {
+        res
+          .status(400)
+          .json({ error: 'Image must be non-empty and under 900 KB.' });
+        return;
+      }
+
+      if (!fs.existsSync(UPLOADS_DIR)) {
+        fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      }
+      const filename = `prod-${Date.now()}-${crypto
+        .randomBytes(4)
+        .toString('hex')}.${ext}`;
+      const targetPath = path.join(UPLOADS_DIR, filename);
+      fs.writeFileSync(targetPath, buffer);
+      res.status(201).json({ url: `/assets/uploads/${filename}` });
+    } catch {
+      res.status(500).json({ error: 'Could not save uploaded product photo.' });
+    }
   });
 
   // --- Vite Dev Middleware / Production Static Serving ---
   if (!IS_PRODUCTION) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
+      plugins: [
+        {
+          name: 'ozaas-safe-hmr-noop',
+          enforce: 'post',
+          transform(code, id) {
+            const normalizedId = id.replace(/\\/g, '/');
+            if (!normalizedId.endsWith('/vite/dist/client/client.mjs')) {
+              return;
+            }
+            const patched = code
+              .replace(
+                'ws.send(JSON.stringify(data));',
+                'if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(data));'
+              )
+              .replace(
+                'async connect(handlers) {',
+                'async connect(_handlers) { return;'
+              );
+            if (patched !== code) {
+              return { code: patched, map: null };
+            }
+          },
+        },
+      ],
       server: {
         middlewareMode: true,
-        ws: { server: httpServer },
+        hmr: false,
+        ws: false,
+        forwardConsole: false,
         allowedHosts: true,
       },
       appType: 'spa',
     });
+    app.get(
+      ['/', '/admin', '/track', '/track-order', '/about', '/contact', '/privacy-policy', '/terms', '/disclaimer', '/shipping-policy'],
+      async (req, res, next) => {
+        try {
+          const templatePath = path.resolve(process.cwd(), 'index.html');
+          const rawHtml = fs.readFileSync(templatePath, 'utf8');
+          const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+          const finalHtml = injectMetaServerTags(transformed, req);
+          res.status(200).set({ 'Content-Type': 'text/html' }).end(finalHtml);
+        } catch (err) {
+          next(err);
+        }
+      }
+    );
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.use(
+      express.static(distDir, {
+        index: false,
+        maxAge: '7d',
+        setHeaders(res, filePath) {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (/\.(js|css|woff2|jpg|jpeg|png|svg|webp)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
+    app.get('*', (req, res) => {
+      const distHtmlPath = path.join(distDir, 'index.html');
+      if (fs.existsSync(distHtmlPath)) {
+        const rawHtml = fs.readFileSync(distHtmlPath, 'utf8');
+        res
+          .status(200)
+          .set({ 'Content-Type': 'text/html', 'Cache-Control': 'no-cache' })
+          .end(injectMetaServerTags(rawHtml, req));
+        return;
+      }
+      res.sendFile(distHtmlPath);
     });
   }
 

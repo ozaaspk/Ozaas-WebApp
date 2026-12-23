@@ -49,6 +49,35 @@ service cloud.firestore {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
 
+    function isValidOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isValidAdminSettings(data) {
+      return data.keys().hasAll(['ownerUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerUid',
+          'passcodeSalt',
+          'passcodeHash',
+          'passcodeConfigured',
+          'gaMeasurementId',
+          'metaPixelId',
+          'metaDomainVerification',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidOptionalString(data, 'passcodeSalt', 64) &&
+        isValidOptionalString(data, 'passcodeHash', 256) &&
+        isValidOptionalBool(data, 'passcodeConfigured') &&
+        isValidOptionalString(data, 'gaMeasurementId', 32) &&
+        isValidOptionalString(data, 'metaPixelId', 32) &&
+        isValidOptionalString(data, 'metaDomainVerification', 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly([
@@ -145,6 +174,50 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidCatalogCategory(cat) {
+      return cat is string && cat in [
+        'Water Coolers',
+        'Insulated Hotpots',
+        'Vacuum Flasks',
+        'Giftsets'
+      ];
+    }
+
+    function isValidCatalogOverride(data, productId) {
+      return data.keys().hasAll(['id', 'visibility', 'stockStatus', 'pricePkr', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id',
+          'visibility',
+          'deleted',
+          'isCustom',
+          'title',
+          'category',
+          'pricePkr',
+          'comparePricePkr',
+          'stockStatus',
+          'capacityOrSpec',
+          'description',
+          'image',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == productId &&
+        data.visibility is string && data.visibility == 'storefront' &&
+        isValidOptionalBool(data, 'deleted') &&
+        isValidOptionalBool(data, 'isCustom') &&
+        isValidOptionalString(data, 'title', 200) &&
+        (!('category' in data) || isValidCatalogCategory(data.category)) &&
+        data.pricePkr is number && data.pricePkr > 0 && data.pricePkr <= 10000000 &&
+        (!('comparePricePkr' in data) || data.comparePricePkr == null || (data.comparePricePkr is number && data.comparePricePkr > 0 && data.comparePricePkr <= 10000000)) &&
+        data.stockStatus is string && data.stockStatus in ['In Stock', 'Out of Stock'] &&
+        isValidOptionalString(data, 'capacityOrSpec', 160) &&
+        isValidOptionalString(data, 'description', 1000) &&
+        isValidOptionalString(data, 'image', 500) &&
+        isValidOptionalString(data, 'createdAt', 48) &&
+        data.updatedAt is timestamp;
+    }
+
     // Strict PII-isolated user profile documents
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -216,6 +289,67 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
       allow list: if false;
       allow write: if false;
+    }
+
+    // Verified store-owner configuration & passcode hash persistence
+    match /adminSettings/{settingId} {
+      allow get: if isBootstrappedAdmin() && isValidId(settingId) && settingId == 'owner';
+      allow list: if false;
+      allow create: if isBootstrappedAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'owner' &&
+        isValidAdminSettings(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isBootstrappedAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'owner' &&
+        isValidAdminSettings(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'passcodeSalt',
+          'passcodeHash',
+          'passcodeConfigured',
+          'gaMeasurementId',
+          'metaPixelId',
+          'metaDomainVerification',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Live storefront catalog overrides, stock availability & custom products
+    match /catalog/{productId} {
+      allow get: if isValidId(productId) && (
+        existing().visibility == 'storefront' || isAdmin()
+      );
+      allow list: if resource.data.visibility == 'storefront' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(productId) &&
+        isValidCatalogOverride(incoming(), productId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(productId) &&
+        isValidCatalogOverride(incoming(), productId) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'visibility',
+          'deleted',
+          'isCustom',
+          'title',
+          'category',
+          'pricePkr',
+          'comparePricePkr',
+          'stockStatus',
+          'capacityOrSpec',
+          'description',
+          'image',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
     }
   }
 }

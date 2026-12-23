@@ -6,8 +6,12 @@ export type AnalyticsEventType =
   | 'page_view'
   | 'impression'
   | 'click'
+  | 'view_content'
+  | 'search'
   | 'add_to_cart'
-  | 'order';
+  | 'initiate_checkout'
+  | 'order'
+  | 'whatsapp_lead';
 
 export type AnalyticsRange = '24h' | '7d' | '30d' | 'all';
 
@@ -34,6 +38,10 @@ interface AnalyticsStorageShape {
 
 export interface AnalyticsConfigShape {
   gaMeasurementId: string;
+  metaPixelId: string;
+  metaDomainVerification: string;
+  metaCapiAccessToken?: string;
+  metaTestEventCode?: string;
   updatedAt: string;
 }
 
@@ -66,47 +74,158 @@ function readEnvDefaultMeasurementId(): string {
   return '';
 }
 
+function readEnvDefaultMetaPixelId(): string {
+  const fromEnv = process.env.META_PIXEL_ID?.trim();
+  return fromEnv ? extractMetaPixelId(fromEnv) : '';
+}
+
+export function extractGa4MeasurementId(raw: string): string {
+  if (typeof raw !== 'string') return '';
+  const match = raw.toUpperCase().match(/\b(G-[A-Z0-9]{6,16})\b/);
+  return match ? match[1] : '';
+}
+
+export function extractMetaPixelId(raw: string): string {
+  if (typeof raw !== 'string') return '';
+  const initMatch = raw.match(/fbq\s*\(\s*['"]init['"]\s*,\s*['"](\d{10,20})['"]/i);
+  if (initMatch) return initMatch[1];
+  const urlMatch = raw.match(/[?&]id=(\d{10,20})\b/i);
+  if (urlMatch) return urlMatch[1];
+  const numMatch = raw.match(/\b(\d{12,18})\b/);
+  return numMatch ? numMatch[1] : '';
+}
+
+export function extractMetaDomainVerification(raw: string): string {
+  if (typeof raw !== 'string') return '';
+  const metaMatch = raw.match(/content\s*=\s*["']([a-zA-Z0-9_-]{8,80})["']/i);
+  if (metaMatch) return metaMatch[1];
+  const trimmed = raw.trim();
+  return /^[a-zA-Z0-9_-]{8,80}$/.test(trimmed) ? trimmed : '';
+}
+
+let inMemoryConfigCache: AnalyticsConfigShape | null = null;
+
 export function readAnalyticsConfig(): AnalyticsConfigShape {
   ensureDataDir();
   try {
     if (fs.existsSync(CONFIG_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) as {
-        gaMeasurementId?: string;
-        updatedAt?: string;
-      };
-      return {
-        gaMeasurementId:
-          typeof parsed.gaMeasurementId === 'string'
-            ? parsed.gaMeasurementId.trim()
-            : readEnvDefaultMeasurementId(),
+      const parsed = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) as Partial<AnalyticsConfigShape>;
+      const resolvedGaId =
+        typeof parsed.gaMeasurementId === 'string'
+          ? extractGa4MeasurementId(parsed.gaMeasurementId)
+          : readEnvDefaultMeasurementId();
+      const resolvedMetaPixel =
+        typeof parsed.metaPixelId === 'string'
+          ? extractMetaPixelId(parsed.metaPixelId)
+          : readEnvDefaultMetaPixelId();
+      const resolvedDomainVerif =
+        typeof parsed.metaDomainVerification === 'string'
+          ? extractMetaDomainVerification(parsed.metaDomainVerification)
+          : '';
+
+      inMemoryConfigCache = {
+        gaMeasurementId: resolvedGaId,
+        metaPixelId: resolvedMetaPixel,
+        metaDomainVerification: resolvedDomainVerif,
+        metaCapiAccessToken:
+          typeof parsed.metaCapiAccessToken === 'string'
+            ? parsed.metaCapiAccessToken.trim()
+            : process.env.META_CAPI_ACCESS_TOKEN?.trim() || '',
+        metaTestEventCode:
+          typeof parsed.metaTestEventCode === 'string'
+            ? parsed.metaTestEventCode.trim().slice(0, 40)
+            : '',
         updatedAt:
           typeof parsed.updatedAt === 'string'
             ? parsed.updatedAt
             : new Date().toISOString(),
       };
+      return inMemoryConfigCache;
     }
   } catch {
     // Fallback
   }
+  if (inMemoryConfigCache) {
+    return inMemoryConfigCache;
+  }
   const initial: AnalyticsConfigShape = {
     gaMeasurementId: readEnvDefaultMeasurementId(),
+    metaPixelId: readEnvDefaultMetaPixelId(),
+    metaDomainVerification: '',
+    metaCapiAccessToken: process.env.META_CAPI_ACCESS_TOKEN?.trim() || '',
+    metaTestEventCode: '',
     updatedAt: new Date().toISOString(),
   };
   return initial;
 }
 
-export function writeAnalyticsConfig(
-  gaMeasurementId: string
-): AnalyticsConfigShape {
+function persistAnalyticsConfigFile(next: AnalyticsConfigShape): AnalyticsConfigShape {
   ensureDataDir();
-  const next: AnalyticsConfigShape = {
-    gaMeasurementId: gaMeasurementId.trim().toUpperCase(),
-    updatedAt: new Date().toISOString(),
-  };
+  inMemoryConfigCache = next;
   const tmp = `${CONFIG_FILE}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(next, null, 2), 'utf8');
   fs.renameSync(tmp, CONFIG_FILE);
   return next;
+}
+
+export function writeAnalyticsConfig(
+  gaMeasurementId: string
+): AnalyticsConfigShape {
+  const existing = readAnalyticsConfig();
+  const cleanId = gaMeasurementId.trim()
+    ? extractGa4MeasurementId(gaMeasurementId)
+    : '';
+  return persistAnalyticsConfigFile({
+    ...existing,
+    gaMeasurementId: cleanId,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export function writeMetaAdsConfig(update: {
+  metaPixelId?: string;
+  metaDomainVerification?: string;
+  metaCapiAccessToken?: string | null;
+  metaTestEventCode?: string;
+}): AnalyticsConfigShape {
+  const existing = readAnalyticsConfig();
+  const nextPixelId =
+    update.metaPixelId !== undefined
+      ? update.metaPixelId.trim()
+        ? extractMetaPixelId(update.metaPixelId)
+        : ''
+      : existing.metaPixelId;
+
+  const nextDomainVerification =
+    update.metaDomainVerification !== undefined
+      ? update.metaDomainVerification.trim()
+        ? extractMetaDomainVerification(update.metaDomainVerification)
+        : ''
+      : existing.metaDomainVerification;
+
+  let nextCapiToken = existing.metaCapiAccessToken || '';
+  if (update.metaCapiAccessToken === null) {
+    nextCapiToken = '';
+  } else if (
+    typeof update.metaCapiAccessToken === 'string' &&
+    update.metaCapiAccessToken.trim()
+  ) {
+    nextCapiToken = update.metaCapiAccessToken.trim().slice(0, 512);
+  }
+
+  const nextTestCode =
+    update.metaTestEventCode !== undefined
+      ? update.metaTestEventCode.trim().slice(0, 40)
+      : existing.metaTestEventCode || '';
+
+  return persistAnalyticsConfigFile({
+    ...existing,
+    metaPixelId: nextPixelId,
+    metaDomainVerification: nextDomainVerification,
+    metaCapiAccessToken: nextCapiToken,
+    metaTestEventCode: nextTestCode,
+    updatedAt: new Date().toISOString(),
+  });
 }
 
 let inMemoryCache: AnalyticsStorageShape | null = null;
@@ -154,8 +273,12 @@ const VALID_TYPES = new Set<AnalyticsEventType>([
   'page_view',
   'impression',
   'click',
+  'view_content',
+  'search',
   'add_to_cart',
+  'initiate_checkout',
   'order',
+  'whatsapp_lead',
 ]);
 
 function clampStr(val: unknown, maxLen: number): string | undefined {
@@ -412,6 +535,10 @@ export function buildAnalyticsReport(range: AnalyticsRange) {
   return {
     range,
     gaMeasurementId: cfg.gaMeasurementId,
+    metaPixelId: cfg.metaPixelId,
+    metaDomainVerification: cfg.metaDomainVerification,
+    hasMetaCapiToken: Boolean(cfg.metaCapiAccessToken),
+    metaTestEventCode: cfg.metaTestEventCode || '',
     totals: {
       visits,
       uniqueVisitors: uniqueVisitors.size,

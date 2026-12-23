@@ -1,19 +1,19 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { APIProvider } from '@vis.gl/react-google-maps';
 import { MotionConfig } from 'motion/react';
 import { CartFlyOverlay, FlyingItem } from './components/CartFlyOverlay';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
-import { LocationSelectorModal } from './components/LocationSelectorModal';
 import { MobileBottomNav, MobileTab } from './components/MobileBottomNav';
 import { OfflineIndicator } from './components/PWAControls';
+import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { SplashScreen } from './components/SplashScreen';
 import { StorefrontView } from './components/StorefrontView';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { AppRoute, Product } from './types/store';
+import { AppRoute, Product, ProductSelection } from './types/store';
 import {
   initAnalyticsSession,
   trackAddToCartEvent,
@@ -33,6 +33,16 @@ const PolicyPagesView = lazy(() =>
 const CartDrawer = lazy(() =>
   import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
 );
+const WishlistDrawer = lazy(() =>
+  import('./components/WishlistDrawer').then((m) => ({
+    default: m.WishlistDrawer,
+  }))
+);
+const ProductQuickViewModal = lazy(() =>
+  import('./components/ProductQuickViewModal').then((m) => ({
+    default: m.ProductQuickViewModal,
+  }))
+);
 const ProductDetailModal = lazy(() =>
   import('./components/ProductDetailModal').then((m) => ({
     default: m.ProductDetailModal,
@@ -43,12 +53,20 @@ const AccountModal = lazy(() =>
     default: m.AccountModal,
   }))
 );
-
-const GOOGLE_MAPS_API_KEY =
-  import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim() || '';
+const LocationSelectorModal = lazy(() =>
+  import('./components/LocationSelectorModal').then((m) => ({
+    default: m.LocationSelectorModal,
+  }))
+);
+const OrderTrackerView = lazy(() =>
+  import('./components/OrderTrackerView').then((m) => ({
+    default: m.OrderTrackerView,
+  }))
+);
 
 const ROUTE_TO_PATH: Record<AppRoute, string> = {
   store: '/',
+  track: '/track-order',
   admin: '/admin',
   about: '/about',
   contact: '/contact',
@@ -58,7 +76,20 @@ const ROUTE_TO_PATH: Record<AppRoute, string> = {
   shipping: '/shipping-policy',
 };
 
+const ROUTE_TITLES: Record<AppRoute, string> = {
+  store: 'OZAAS — Ideas Life | Official Thermex™ Storefront',
+  track: 'Track Your Order — OZAAS (ozaaspk.com)',
+  admin: 'Admin Dashboard — OZAAS',
+  about: 'About OZAAS — Authorized Thermex™ Storefront',
+  contact: 'Contact Us — OZAAS Customer Support',
+  privacy: 'Privacy Policy — OZAAS (ozaaspk.com)',
+  terms: 'Terms & Conditions — OZAAS (ozaaspk.com)',
+  disclaimer: 'Disclaimer — OZAAS (ozaaspk.com)',
+  shipping: 'Shipping & Return Policy — OZAAS (ozaaspk.com)',
+};
+
 function getRouteFromPathname(pathname: string): AppRoute {
+  if (pathname.startsWith('/track')) return 'track';
   if (pathname.startsWith('/admin')) return 'admin';
   if (pathname.startsWith('/about')) return 'about';
   if (pathname.startsWith('/contact')) return 'contact';
@@ -71,15 +102,19 @@ function getRouteFromPathname(pathname: string): AppRoute {
 
 function getInitialRoute(): AppRoute {
   if (typeof window === 'undefined') return 'store';
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('order')) return 'track';
   return getRouteFromPathname(window.location.pathname);
 }
 
 function OzaasAppShell() {
   const {
+    products,
     addToCart,
-    customerLocation,
-    openLocationModal,
+    isLocationModalOpen,
     closeLocationModal,
+    isWishlistOpen,
+    closeWishlistDrawer,
   } = useStore();
   const { user, isLoginModalOpen, openLoginModal } = useAuth();
   const [route, setRoute] = useState<AppRoute>(getInitialRoute);
@@ -90,7 +125,12 @@ function OzaasAppShell() {
   const [showSplash, setShowSplash] = useState<boolean>(
     () => getInitialRoute() !== 'admin'
   );
+  const [trackingOrderId, setTrackingOrderId] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('order')?.trim() || '';
+  });
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('home');
   const [flyingItems, setFlyingItems] = useState<FlyingItem[]>([]);
@@ -98,16 +138,64 @@ function OzaasAppShell() {
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const cartButtonRef = useRef<HTMLButtonElement | null>(null);
-  const scrollAreaRef = useRef<HTMLDivElement | null>(null);
   const flyIdRef = useRef(1);
-  const splashPromptedRef = useRef(false);
+  const deepLinkedProductAppliedRef = useRef(false);
 
   useEffect(() => {
-    void initAnalyticsSession();
+    const timer = window.setTimeout(() => {
+      void initAnalyticsSession();
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Open product directly when landing from Meta Ads / Catalog (?product=<id>)
+  useEffect(() => {
+    if (deepLinkedProductAppliedRef.current || products.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const productParam = params.get('product')?.trim();
+    if (!productParam) {
+      deepLinkedProductAppliedRef.current = true;
+      return;
+    }
+    const matched = products.find((p) => p.id === productParam);
+    deepLinkedProductAppliedRef.current = true;
+    if (matched) {
+      setSelectedProduct(matched);
+    }
+  }, [products]);
+
+  const handleOpenProductDetail = useCallback((product: Product) => {
+    setSelectedProduct(product);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('product', product.id);
+      window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+    } catch {
+      // Ignore URL update error
+    }
+  }, []);
+
+  const handleCloseProductDetail = useCallback(() => {
+    setSelectedProduct(null);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('product')) {
+        url.searchParams.delete('product');
+        const qs = url.searchParams.toString();
+        window.history.replaceState({}, '', `${url.pathname}${qs ? `?${qs}` : ''}`);
+      }
+    } catch {
+      // Ignore URL update error
+    }
   }, []);
 
   useEffect(() => {
     const path = ROUTE_TO_PATH[route] || '/';
+    document.title = ROUTE_TITLES[route] || ROUTE_TITLES.store;
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) {
+      canonicalEl.setAttribute('href', `https://ozaaspk.com${path}`);
+    }
     trackPageView(path);
   }, [route]);
 
@@ -134,24 +222,19 @@ function OzaasAppShell() {
 
   const handleSplashFinish = useCallback(() => {
     setShowSplash(false);
-    if (
-      !splashPromptedRef.current &&
-      route === 'store' &&
-      !customerLocation?.confirmed
-    ) {
-      splashPromptedRef.current = true;
-      window.setTimeout(() => {
-        openLocationModal();
-      }, 140);
-    }
-  }, [route, customerLocation?.confirmed, openLocationModal]);
+  }, []);
 
   const triggerAddToCart = useCallback(
-    (product: Product, quantity = 1, sourceEl?: HTMLElement | null) => {
+    (
+      product: Product,
+      quantity = 1,
+      sourceEl?: HTMLElement | null,
+      selection?: ProductSelection
+    ) => {
       if (product.stockStatus === 'Out of Stock') return;
 
-      addToCart(product, quantity);
-      trackAddToCartEvent(product, quantity);
+      addToCart(product, quantity, selection);
+      trackAddToCartEvent(product, quantity, selection?.unitPricePkr);
       playAddToCartSound();
 
       const sourceRect = sourceEl?.getBoundingClientRect();
@@ -178,7 +261,14 @@ function OzaasAppShell() {
       const id = flyIdRef.current++;
       setFlyingItems((prev) => [
         ...prev,
-        { id, image: product.image, startX, startY, endX, endY },
+        {
+          id,
+          image: selection?.selectedImage || product.image,
+          startX,
+          startY,
+          endX,
+          endY,
+        },
       ]);
     },
     [addToCart]
@@ -189,6 +279,25 @@ function OzaasAppShell() {
     setCartShakeKey((k) => k + 1);
     playCartImpactSound();
   }, []);
+
+  const openOrderTracker = useCallback(
+    (orderId?: string) => {
+      const cleanId = (orderId || '').trim().toUpperCase();
+      setTrackingOrderId(cleanId);
+      const nextUrl = cleanId
+        ? `/track-order?order=${encodeURIComponent(cleanId)}`
+        : '/track-order';
+      if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+        window.history.pushState({}, '', nextUrl);
+      }
+      closeLocationModal();
+      setRoute('track');
+      setActiveNavKey('track');
+      setActiveMobileTab('home');
+      scrollToTopSafely();
+    },
+    [closeLocationModal]
+  );
 
   const navigateTo = useCallback(
     (target: AppRoute, sectionId?: string) => {
@@ -244,7 +353,7 @@ function OzaasAppShell() {
     <>
       <SplashScreen visible={showSplash} onFinish={handleSplashFinish} />
 
-      <div className="h-[100dvh] md:h-auto md:min-h-screen flex flex-col overflow-hidden md:overflow-visible bg-[#FAF9F6] dark:bg-[#071A1B] text-[#112425] dark:text-[#F4F3EF] transition-colors duration-300">
+      <div className="min-h-screen flex flex-col overflow-x-clip bg-[#FAF9F6] dark:bg-[#071A1B] text-[#112425] dark:text-[#F4F3EF] transition-colors duration-300">
         <Header
           currentRoute={route}
           activeNavKey={activeNavKey}
@@ -254,56 +363,56 @@ function OzaasAppShell() {
           cartShakeKey={cartShakeKey}
         />
 
-        <div className="hidden md:block md:h-[65px] shrink-0" aria-hidden="true" />
-
-        <div
-          ref={scrollAreaRef}
-          data-ozaas-scroll="true"
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden md:overflow-visible overscroll-y-contain flex flex-col"
-        >
-          {mapsQuotaExceeded && (
-            <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center shadow-sm">
-              <span>
-                Google Maps Platform quota reached. If you are the app owner, visit{' '}
-                <a
-                  href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline font-semibold text-amber-950 hover:text-amber-800"
-                >
-                  maps developer site
-                </a>{' '}
-                for instructions to update your account.
-              </span>
-            </div>
-          )}
-
-          <div className="flex-1">
-            {route === 'store' ? (
-              <StorefrontView
-                searchInputRef={searchInputRef}
-                onSelectProduct={(product) => setSelectedProduct(product)}
-                onQuickAdd={(product, sourceEl) =>
-                  triggerAddToCart(product, 1, sourceEl)
-                }
-              />
-            ) : (
-              <Suspense
-                fallback={
-                  <div className="mx-auto max-w-5xl px-4 py-16 text-center text-sm text-gray-500 dark:text-[#FAF9F6]/60">
-                    Loading...
-                  </div>
-                }
+        {mapsQuotaExceeded && (
+          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center shadow-sm">
+            <span>
+              Google Maps Platform quota reached. If you are the app owner, visit{' '}
+              <a
+                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold text-amber-950 hover:text-amber-800"
               >
-                {route === 'admin' ? (
-                  <AdminDashboard onBackToStore={() => navigateTo('store')} />
-                ) : (
-                  <PolicyPagesView route={route} onNavigate={navigateTo} />
-                )}
-              </Suspense>
-            )}
+                maps developer site
+              </a>{' '}
+              for instructions to update your account.
+            </span>
           </div>
+        )}
 
+        <div className="flex-1">
+          {route === 'store' ? (
+            <StorefrontView
+              searchInputRef={searchInputRef}
+              onSelectProduct={handleOpenProductDetail}
+              onQuickViewProduct={(product) => setQuickViewProduct(product)}
+              onQuickAdd={(product, sourceEl, selection) =>
+                triggerAddToCart(product, 1, sourceEl, selection)
+              }
+            />
+          ) : (
+            <Suspense
+              fallback={
+                <div className="mx-auto max-w-5xl px-4 py-16 text-center text-sm text-gray-500 dark:text-[#FAF9F6]/60">
+                  Loading...
+                </div>
+              }
+            >
+              {route === 'admin' ? (
+                <AdminDashboard onBackToStore={() => navigateTo('store')} />
+              ) : route === 'track' ? (
+                <OrderTrackerView
+                  initialOrderId={trackingOrderId}
+                  onBackToStore={() => navigateTo('store')}
+                />
+              ) : (
+                <PolicyPagesView route={route} onNavigate={navigateTo} />
+              )}
+            </Suspense>
+          )}
+        </div>
+
+        <div className="pb-[64px] md:pb-0">
           <Footer onNavigate={navigateTo} />
         </div>
 
@@ -315,23 +424,75 @@ function OzaasAppShell() {
 
         <Suspense fallback={null}>
           {isCartOpen && (
-            <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+            <CartDrawer
+              isOpen={isCartOpen}
+              onClose={() => setIsCartOpen(false)}
+              onTrackOrder={openOrderTracker}
+            />
+          )}
+          {isWishlistOpen && (
+            <WishlistDrawer
+              isOpen={isWishlistOpen}
+              onClose={closeWishlistDrawer}
+              onSelectProduct={handleOpenProductDetail}
+              onMoveToCart={(product, selection) =>
+                triggerAddToCart(product, 1, undefined, selection)
+              }
+            />
+          )}
+          {quickViewProduct && (
+            <ProductQuickViewModal
+              product={quickViewProduct}
+              onClose={() => setQuickViewProduct(null)}
+              onOpenFullDetails={(prod) => {
+                setQuickViewProduct(null);
+                handleOpenProductDetail(prod);
+              }}
+              onAddToCart={(product, qty, sourceEl, selection) =>
+                triggerAddToCart(product, qty, sourceEl, selection)
+              }
+            />
           )}
           {selectedProduct && (
             <ProductDetailModal
               product={selectedProduct}
-              onClose={() => setSelectedProduct(null)}
-              onAddToCart={(product, qty, sourceEl) =>
-                triggerAddToCart(product, qty, sourceEl)
+              onClose={handleCloseProductDetail}
+              onAddToCart={(product, qty, sourceEl, selection) =>
+                triggerAddToCart(product, qty, sourceEl, selection)
               }
             />
           )}
           {isLoginModalOpen && (
             <AccountModal onOpenAdmin={() => navigateTo('admin')} />
           )}
+          {isLocationModalOpen && <LocationSelectorModal />}
         </Suspense>
 
-        <LocationSelectorModal />
+        <ScrollToTopButton
+          hidden={
+            showSplash ||
+            isCartOpen ||
+            isWishlistOpen ||
+            Boolean(quickViewProduct) ||
+            Boolean(selectedProduct) ||
+            isLoginModalOpen ||
+            isLocationModalOpen
+          }
+        />
+
+        <CookieConsentBanner
+          onOpenPrivacy={(r) => navigateTo(r)}
+          hidden={
+            showSplash ||
+            isCartOpen ||
+            isWishlistOpen ||
+            Boolean(quickViewProduct) ||
+            Boolean(selectedProduct) ||
+            isLoginModalOpen ||
+            isLocationModalOpen ||
+            route === 'admin'
+          }
+        />
 
         <CartFlyOverlay items={flyingItems} onComplete={handleFlyComplete} />
 
@@ -342,7 +503,7 @@ function OzaasAppShell() {
 }
 
 export default function App() {
-  const shell = (
+  return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
         <ThemeProvider>
@@ -355,19 +516,5 @@ export default function App() {
       </MotionConfig>
     </ErrorBoundary>
   );
-
-  if (!GOOGLE_MAPS_API_KEY) {
-    return shell;
-  }
-
-  return (
-    <APIProvider
-      apiKey={GOOGLE_MAPS_API_KEY}
-      language="en"
-      region="PK"
-      libraries={['marker']}
-    >
-      {shell}
-    </APIProvider>
-  );
 }
+

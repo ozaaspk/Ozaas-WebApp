@@ -3,22 +3,29 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   BarChart3,
+  Check,
   CheckCircle2,
   ClipboardList,
+  Copy,
   Edit3,
   Eye,
   Fuel,
   Globe,
   ImagePlus,
   KeyRound,
+  Link2,
   Lock,
   LogOut,
+  Megaphone,
   MousePointerClick,
   Package,
   Plus,
   RefreshCw,
   RotateCcw,
   Save,
+  Server,
+  ShieldAlert,
+  ShieldCheck,
   ShoppingCart,
   Trash2,
   TrendingUp,
@@ -26,21 +33,72 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import {
+  Timestamp,
+  collection,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 import { computeLocalDeliveryQuote, useStore } from '../context/StoreContext';
 import { PRODUCT_CATEGORIES } from '../data/initialCatalog';
-import { OrderStatus, Product, ProductCategory, StockStatus } from '../types/store';
+import { db, handleFirestoreError, OperationType } from '../firebase';
+import { CODOrder, OrderStatus, Product, ProductCategory, StockStatus } from '../types/store';
 import { ProductVisual } from './ProductVisual';
-import { compressImageFile, formatPkr } from '../utils/formatters';
-import { loadGoogleAnalyticsTag } from '../utils/analytics';
+import { AnimatedNumber, AnimatedPrice } from './AnimatedNumber';
+import { compressImageFile, formatPkr, formatPkrNoBreak } from '../utils/formatters';
+import { toCharmPrice99 } from '../utils/pricing';
+import {
+  applyMetaDomainVerificationTag,
+  extractGa4MeasurementId,
+  extractMetaDomainVerification,
+  extractMetaPixelId,
+  getSavedLocalGa4Id,
+  getSavedLocalMetaDomainVerification,
+  getSavedLocalMetaPixelId,
+  loadGoogleAnalyticsTag,
+  loadMetaPixel,
+  saveLocalGa4Id,
+  saveLocalMetaDomainVerification,
+  saveLocalMetaPixelId,
+} from '../utils/analytics';
+import { sanitizeMediaUrl, sanitizeUserText } from '../utils/security';
+
+const PASSCODE_CONFIGURED_STORAGE_KEY = 'ozaas_admin_passcode_configured_v1';
+
+function readLocalPasscodeConfigured(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(PASSCODE_CONFIGURED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveLocalPasscodeConfigured(value: boolean) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (value) {
+      window.localStorage.setItem(PASSCODE_CONFIGURED_STORAGE_KEY, '1');
+    } else {
+      window.localStorage.removeItem(PASSCODE_CONFIGURED_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface AdminDashboardProps {
   onBackToStore: () => void;
 }
 
-const CATEGORIES_ONLY: ProductCategory[] = PRODUCT_CATEGORIES.filter(
-  (c): c is ProductCategory => c !== 'All'
-);
+const CATEGORIES_ONLY: ProductCategory[] = PRODUCT_CATEGORIES;
 
 interface ProductFormState {
   id?: string;
@@ -70,6 +128,10 @@ type AnalyticsRange = '24h' | '7d' | '30d' | 'all';
 interface AnalyticsReport {
   range: AnalyticsRange;
   gaMeasurementId: string;
+  metaPixelId?: string;
+  metaDomainVerification?: string;
+  hasMetaCapiToken?: boolean;
+  metaTestEventCode?: string;
   totals: {
     visits: number;
     uniqueVisitors: number;
@@ -117,6 +179,28 @@ interface AnalyticsReport {
   }[];
 }
 
+interface SecurityShieldReport {
+  status: string;
+  uptimeSeconds: number;
+  scannedRequests: number;
+  blockedThreats: number;
+  rateLimitedRequests: number;
+  signatureRulesCount: number;
+  protections: {
+    name: string;
+    status: string;
+    detail: string;
+  }[];
+  recentAlerts: {
+    id: string;
+    ts: number;
+    category: string;
+    detail: string;
+    path: string;
+    ip: string;
+  }[];
+}
+
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onBackToStore,
 }) => {
@@ -130,9 +214,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     deleteProduct,
     updateOrderStatus,
     resetCatalogToDefaults,
+    setStoreAdminToken,
+    refreshAdminSyncedOrders,
+    mergeExternalOrders,
   } = useStore();
 
-  const { user, signInWithGoogle } = useAuth();
+  const { user, signInWithGoogle, isAdminUser } = useAuth();
 
   // Admin auth token lives strictly in React memory (never persisted in localStorage/sessionStorage)
   const [adminToken, setAdminToken] = useState<string | null>(null);
@@ -140,6 +227,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [requiresSetup, setRequiresSetup] = useState(false);
   const [usesEnvPasscode, setUsesEnvPasscode] = useState(false);
   const [usesCustomPasscode, setUsesCustomPasscode] = useState(false);
+  const [passcodeAlreadySet, setPasscodeAlreadySet] = useState(() =>
+    readLocalPasscodeConfigured()
+  );
   const [passcodeInput, setPasscodeInput] = useState('');
   const [confirmPasscodeInput, setConfirmPasscodeInput] = useState('');
   const [authError, setAuthError] = useState('');
@@ -157,21 +247,47 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formState, setFormState] = useState<ProductFormState>(EMPTY_FORM);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
+  const [photoUploadError, setPhotoUploadError] = useState('');
   const [saveToast, setSaveToast] = useState('');
 
-  // Analytics & GA4 state
+  // Analytics, GA4 & Antivirus Security Shield state
   const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>('30d');
   const [analyticsReport, setAnalyticsReport] = useState<AnalyticsReport | null>(
     null
   );
+  const [securityReport, setSecurityReport] =
+    useState<SecurityShieldReport | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [analyticsError, setAnalyticsError] = useState('');
-  const [gaMeasurementInput, setGaMeasurementInput] = useState('');
+  const [gaMeasurementInput, setGaMeasurementInput] = useState(() =>
+    getSavedLocalGa4Id()
+  );
   const [gaConfigSaving, setGaConfigSaving] = useState(false);
   const [gaConfigNotice, setGaConfigNotice] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+
+  // Meta Ads (Facebook & Instagram Pixel, Domain Verification, CAPI & Catalog) state
+  const [metaPixelInput, setMetaPixelInput] = useState(() =>
+    getSavedLocalMetaPixelId()
+  );
+  const [metaDomainInput, setMetaDomainInput] = useState(() =>
+    getSavedLocalMetaDomainVerification()
+  );
+  const [metaCapiTokenInput, setMetaCapiTokenInput] = useState('');
+  const [metaTestCodeInput, setMetaTestCodeInput] = useState('');
+  const [metaConfigSaving, setMetaConfigSaving] = useState(false);
+  const [metaConfigNotice, setMetaConfigNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const [copiedMetaKey, setCopiedMetaKey] = useState<string>('');
+  const [metaUtmProductId, setMetaUtmProductId] = useState<string>('store');
+  const [metaUtmCampaign, setMetaUtmCampaign] = useState<string>(
+    'thermex_pakistan_sale'
+  );
+  const [metaUtmSource, setMetaUtmSource] = useState<'meta' | 'facebook' | 'instagram'>('meta');
 
   // Delivery & Petrol settings form state
   const [petrolPrice, setPetrolPrice] = useState(
@@ -208,81 +324,573 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     );
   }, [deliveryConfig]);
 
+  const saveOwnerSettingsToFirestore = useCallback(
+    async (
+      updates: {
+        passcodeSalt?: string;
+        passcodeHash?: string;
+        passcodeConfigured?: boolean;
+        gaMeasurementId?: string;
+        metaPixelId?: string;
+        metaDomainVerification?: string;
+      },
+      overrideUser?: typeof user
+    ) => {
+      const targetUser = overrideUser ?? user;
+      if (
+        !targetUser ||
+        !targetUser.emailVerified ||
+        targetUser.email?.toLowerCase() !== 'ozaaspk.com@gmail.com'
+      ) {
+        return;
+      }
+      try {
+        const ref = doc(db, 'adminSettings', 'owner');
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          await setDoc(ref, {
+            ownerUid: targetUser.uid,
+            ...updates,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await updateDoc(ref, {
+            ...updates,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch {
+        // Non-blocking background persistence
+      }
+    },
+    [user]
+  );
+
+  const saveGaMeasurementId = useCallback(
+    async (rawValue: string, token: string, silent = false) => {
+      const trimmed = rawValue.trim();
+      const extracted = trimmed ? extractGa4MeasurementId(trimmed) : '';
+
+      if (trimmed && !extracted) {
+        if (!silent) {
+          setGaConfigNotice({
+            type: 'error',
+            text: 'Could not find a G-XXXXXXXXXX Measurement ID. Copy your G-Tag ID or the full Google tag snippet from GA4 "Install manually" and paste it here.',
+          });
+        }
+        return;
+      }
+
+      if (!silent) {
+        setGaConfigNotice(null);
+      }
+      setGaConfigSaving(true);
+      try {
+        const resp = await fetch('/api/admin/analytics-config', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ measurementId: extracted }),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          ok?: boolean;
+          measurementId?: string;
+          error?: string;
+        };
+        if (!resp.ok) {
+          if (resp.status === 401) {
+            setAdminToken(null);
+            setAuthError('Session expired. Please sign in again.');
+            return;
+          }
+          if (!silent) {
+            setGaConfigNotice({
+              type: 'error',
+              text: data.error || 'Could not save Google Analytics Measurement ID.',
+            });
+          }
+          return;
+        }
+
+        const savedId = data.measurementId || '';
+        saveLocalGa4Id(savedId);
+        setGaMeasurementInput(savedId);
+        if (savedId) {
+          loadGoogleAnalyticsTag(savedId);
+        }
+        void saveOwnerSettingsToFirestore({ gaMeasurementId: savedId });
+        setAnalyticsReport((prev) =>
+          prev ? { ...prev, gaMeasurementId: savedId } : prev
+        );
+        if (!silent) {
+          setGaConfigNotice({
+            type: 'success',
+            text: savedId
+              ? `Google Analytics 4 (${savedId}) saved & activated live! It will stay saved across visits.`
+              : 'Google Analytics tag cleared.',
+          });
+          if (savedId) {
+            setSaveToast(`GA4 (${savedId}) saved & connected live!`);
+            window.setTimeout(() => setSaveToast(''), 3000);
+          }
+        }
+      } catch {
+        if (!silent) {
+          setGaConfigNotice({
+            type: 'error',
+            text: 'Network error saving GA4 Measurement ID.',
+          });
+        }
+      } finally {
+        setGaConfigSaving(false);
+      }
+    },
+    [saveOwnerSettingsToFirestore]
+  );
+
+  const saveMetaAdsConfig = useCallback(
+    async (
+      overrides: {
+        metaPixelId?: string;
+        metaDomainVerification?: string;
+        metaCapiAccessToken?: string;
+        clearCapiToken?: boolean;
+        metaTestEventCode?: string;
+      },
+      token: string,
+      silent = false
+    ) => {
+      const rawPixel = (overrides.metaPixelId ?? metaPixelInput).trim();
+      const extractedPixel = rawPixel ? extractMetaPixelId(rawPixel) : '';
+      if (rawPixel && !extractedPixel) {
+        if (!silent) {
+          setMetaConfigNotice({
+            type: 'error',
+            text: 'Could not find a Meta Pixel ID (12–18 digits). Copy your Pixel ID or paste the full Meta Pixel base code.',
+          });
+        }
+        return;
+      }
+
+      const rawDomain = (overrides.metaDomainVerification ?? metaDomainInput).trim();
+      const extractedDomain = rawDomain
+        ? extractMetaDomainVerification(rawDomain)
+        : '';
+      if (rawDomain && !extractedDomain) {
+        if (!silent) {
+          setMetaConfigNotice({
+            type: 'error',
+            text: 'Invalid Meta Domain Verification code. Paste either the code or the full <meta name="facebook-domain-verification" ...> tag.',
+          });
+        }
+        return;
+      }
+
+      if (!silent) setMetaConfigNotice(null);
+      setMetaConfigSaving(true);
+      try {
+        const resp = await fetch('/api/admin/meta-config', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            metaPixelId: extractedPixel,
+            metaDomainVerification: extractedDomain,
+            metaCapiAccessToken: (
+              overrides.metaCapiAccessToken ?? metaCapiTokenInput
+            ).trim(),
+            clearCapiToken: Boolean(overrides.clearCapiToken),
+            metaTestEventCode: (
+              overrides.metaTestEventCode ?? metaTestCodeInput
+            ).trim(),
+          }),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          ok?: boolean;
+          metaPixelId?: string;
+          metaDomainVerification?: string;
+          hasMetaCapiToken?: boolean;
+          metaTestEventCode?: string;
+          error?: string;
+        };
+        if (!resp.ok) {
+          if (resp.status === 401) {
+            setAdminToken(null);
+            setAuthError('Session expired. Please sign in again.');
+            return;
+          }
+          if (!silent) {
+            setMetaConfigNotice({
+              type: 'error',
+              text: data.error || 'Could not save Meta Ads settings.',
+            });
+          }
+          return;
+        }
+
+        const savedPixel = data.metaPixelId || '';
+        const savedDomain = data.metaDomainVerification || '';
+        saveLocalMetaPixelId(savedPixel);
+        saveLocalMetaDomainVerification(savedDomain);
+        setMetaPixelInput(savedPixel);
+        setMetaDomainInput(savedDomain);
+        setMetaCapiTokenInput('');
+        if (typeof data.metaTestEventCode === 'string') {
+          setMetaTestCodeInput(data.metaTestEventCode);
+        }
+
+        if (savedPixel) loadMetaPixel(savedPixel);
+        applyMetaDomainVerificationTag(savedDomain);
+        void saveOwnerSettingsToFirestore({
+          metaPixelId: savedPixel,
+          metaDomainVerification: savedDomain,
+        });
+
+        setAnalyticsReport((prev) =>
+          prev
+            ? {
+                ...prev,
+                metaPixelId: savedPixel,
+                metaDomainVerification: savedDomain,
+                hasMetaCapiToken: data.hasMetaCapiToken,
+                metaTestEventCode: data.metaTestEventCode,
+              }
+            : prev
+        );
+
+        if (!silent) {
+          setMetaConfigNotice({
+            type: 'success',
+            text: savedPixel
+              ? `Meta Pixel (${savedPixel}) active & tracking PageView, ViewContent, Search, AddToCart, InitiateCheckout, Purchase & WhatsApp Contact!`
+              : 'Meta Ads settings updated.',
+          });
+          setSaveToast(
+            savedPixel
+              ? `Meta Pixel (${savedPixel}) connected live!`
+              : 'Meta Ads settings updated!'
+          );
+          window.setTimeout(() => setSaveToast(''), 3000);
+        }
+      } catch {
+        if (!silent) {
+          setMetaConfigNotice({
+            type: 'error',
+            text: 'Network error saving Meta Ads configuration.',
+          });
+        }
+      } finally {
+        setMetaConfigSaving(false);
+      }
+    },
+    [
+      metaPixelInput,
+      metaDomainInput,
+      metaCapiTokenInput,
+      metaTestCodeInput,
+      saveOwnerSettingsToFirestore,
+    ]
+  );
+
   const fetchAnalyticsReport = useCallback(
     async (token: string, range: AnalyticsRange) => {
       setAnalyticsLoading(true);
       setAnalyticsError('');
       try {
-        const resp = await fetch(
-          `/api/admin/analytics?range=${encodeURIComponent(range)}`,
-          {
+        const [analyticsResp, shieldResp] = await Promise.all([
+          fetch(`/api/admin/analytics?range=${encodeURIComponent(range)}`, {
+            cache: 'no-store',
             headers: {
               Authorization: `Bearer ${token}`,
             },
-          }
-        );
-        if (resp.status === 401) {
+          }),
+          fetch('/api/admin/security-status', {
+            cache: 'no-store',
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+        ]);
+        if (analyticsResp.status === 401 || shieldResp.status === 401) {
           setAdminToken(null);
           setAuthError('Session expired. Please sign in again.');
           return;
         }
-        const data = (await resp.json()) as AnalyticsReport & { error?: string };
-        if (!resp.ok) {
+        const data = (await analyticsResp.json()) as AnalyticsReport & {
+          error?: string;
+        };
+        if (!analyticsResp.ok) {
           setAnalyticsError(data.error || 'Unable to load analytics report.');
           return;
         }
-        setAnalyticsReport(data);
-        setGaMeasurementInput((prev) => prev || data.gaMeasurementId || '');
+
+        const serverGaId = extractGa4MeasurementId(data.gaMeasurementId || '');
+        const localGaId = getSavedLocalGa4Id();
+        const serverPixelId = extractMetaPixelId(data.metaPixelId || '');
+        const localPixelId = getSavedLocalMetaPixelId();
+        const serverDomainVerif = extractMetaDomainVerification(
+          data.metaDomainVerification || ''
+        );
+        const localDomainVerif = getSavedLocalMetaDomainVerification();
+
+        let nextReport: AnalyticsReport = { ...data };
+
+        if (serverGaId) {
+          saveLocalGa4Id(serverGaId);
+          setGaMeasurementInput((prev) => prev || serverGaId);
+          nextReport.gaMeasurementId = serverGaId;
+        } else if (localGaId) {
+          setGaMeasurementInput((prev) => prev || localGaId);
+          nextReport.gaMeasurementId = localGaId;
+          void saveGaMeasurementId(localGaId, token, true);
+        }
+
+        if (serverPixelId) {
+          saveLocalMetaPixelId(serverPixelId);
+          setMetaPixelInput((prev) => prev || serverPixelId);
+          nextReport.metaPixelId = serverPixelId;
+        } else if (localPixelId) {
+          setMetaPixelInput((prev) => prev || localPixelId);
+          nextReport.metaPixelId = localPixelId;
+        }
+
+        if (serverDomainVerif) {
+          saveLocalMetaDomainVerification(serverDomainVerif);
+          setMetaDomainInput((prev) => prev || serverDomainVerif);
+          nextReport.metaDomainVerification = serverDomainVerif;
+        } else if (localDomainVerif) {
+          setMetaDomainInput((prev) => prev || localDomainVerif);
+          nextReport.metaDomainVerification = localDomainVerif;
+        }
+
+        if (data.metaTestEventCode) {
+          setMetaTestCodeInput((prev) => prev || data.metaTestEventCode || '');
+        }
+
+        if ((!serverPixelId && localPixelId) || (!serverDomainVerif && localDomainVerif)) {
+          void saveMetaAdsConfig(
+            {
+              metaPixelId: serverPixelId || localPixelId,
+              metaDomainVerification: serverDomainVerif || localDomainVerif,
+            },
+            token,
+            true
+          );
+        }
+
+        setAnalyticsReport(nextReport);
+
+        if (shieldResp.ok) {
+          const shieldData = (await shieldResp.json()) as SecurityShieldReport;
+          setSecurityReport(shieldData);
+        }
       } catch {
         setAnalyticsError('Network error loading analytics report.');
       } finally {
         setAnalyticsLoading(false);
       }
     },
-    []
+    [saveGaMeasurementId, saveMetaAdsConfig]
   );
 
   useEffect(() => {
+    setStoreAdminToken(adminToken);
     if (!adminToken) return;
-    if (activeTab === 'analytics' || !analyticsReport) {
-      void fetchAnalyticsReport(adminToken, analyticsRange);
-    }
-  }, [adminToken, activeTab, analyticsRange, fetchAnalyticsReport, analyticsReport]);
+    void refreshAdminSyncedOrders(adminToken);
+  }, [adminToken, setStoreAdminToken, refreshAdminSyncedOrders]);
 
   useEffect(() => {
-    if (adminToken) {
-      setAuthStatusLoading(false);
-      return;
+    if (!adminToken || activeTab !== 'orders') return;
+    void refreshAdminSyncedOrders(adminToken);
+  }, [adminToken, activeTab, refreshAdminSyncedOrders]);
+
+  // Live Firestore /orders feed when verified owner Google account is signed in
+  useEffect(() => {
+    if (!adminToken || !isAdminUser) return;
+    const ordersQ = query(collection(db, 'orders'), limit(100));
+    const unsubscribe = onSnapshot(
+      ordersQ,
+      (snapshot) => {
+        const list: CODOrder[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data() as Record<string, unknown>;
+          const createdRaw = data.createdAt;
+          const updatedRaw = data.updatedAt;
+          const createdAt =
+            createdRaw instanceof Timestamp
+              ? createdRaw.toDate().toISOString()
+              : typeof createdRaw === 'string'
+              ? createdRaw
+              : new Date().toISOString();
+          const updatedAt =
+            updatedRaw instanceof Timestamp
+              ? updatedRaw.toDate().toISOString()
+              : typeof updatedRaw === 'string'
+              ? updatedRaw
+              : createdAt;
+          return {
+            id: String(data.id || docSnap.id),
+            userId: typeof data.userId === 'string' ? data.userId : undefined,
+            source: 'google',
+            customerName: String(data.customerName || ''),
+            mobileNumber: String(data.mobileNumber || ''),
+            karachiArea: String(data.karachiArea || ''),
+            streetAddress: String(data.streetAddress || ''),
+            notes: typeof data.notes === 'string' ? data.notes : undefined,
+            items: Array.isArray(data.items)
+              ? (data.items as CODOrder['items'])
+              : [],
+            subtotalPkr: Number(data.subtotalPkr || 0),
+            deliveryFeePkr: Number(data.deliveryFeePkr || 0),
+            totalPkr: Number(data.totalPkr || 0),
+            status: (data.status as OrderStatus) || 'Pending',
+            createdAt,
+            updatedAt,
+          };
+        });
+        mergeExternalOrders(list);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'orders');
+        } catch {
+          // Non-fatal fallback
+        }
+      }
+    );
+    return () => unsubscribe();
+  }, [adminToken, isAdminUser, mergeExternalOrders]);
+
+  useEffect(() => {
+    if (!adminToken) return;
+    if (activeTab === 'analytics' || analyticsReport === null) {
+      void fetchAnalyticsReport(adminToken, analyticsRange);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adminToken, activeTab, analyticsRange, fetchAnalyticsReport]);
+
+  useEffect(() => {
     let cancelled = false;
-    setAuthStatusLoading(true);
-    fetch('/api/admin/auth-status')
-      .then((res) => res.json())
-      .then(
-        (data: {
+    if (!adminToken) {
+      setAuthStatusLoading(true);
+    }
+
+    const syncAuthAndOwnerSettings = async () => {
+      try {
+        const res = await fetch('/api/admin/auth-status');
+        const data = (await res.json()) as {
           requiresSetup?: boolean;
           usesEnvPasscode?: boolean;
           usesCustomPasscode?: boolean;
-        }) => {
-          if (!cancelled) {
-            setRequiresSetup(Boolean(data.requiresSetup));
-            setUsesEnvPasscode(Boolean(data.usesEnvPasscode));
-            setUsesCustomPasscode(Boolean(data.usesCustomPasscode));
+        };
+        if (cancelled) return;
+
+        let nextRequiresSetup = Boolean(data.requiresSetup);
+        let nextUsesEnv = Boolean(data.usesEnvPasscode);
+        let nextUsesCustom = Boolean(data.usesCustomPasscode);
+
+        if (nextUsesCustom) {
+          setPasscodeAlreadySet(true);
+          saveLocalPasscodeConfigured(true);
+        }
+
+        // Restore persisted owner passcode & analytics settings from Firestore if container restarted
+        if (
+          user &&
+          user.emailVerified &&
+          user.email?.toLowerCase() === 'ozaaspk.com@gmail.com'
+        ) {
+          try {
+            const snap = await getDoc(doc(db, 'adminSettings', 'owner'));
+            if (!cancelled && snap.exists()) {
+              const ownerData = snap.data() as {
+                passcodeSalt?: string;
+                passcodeHash?: string;
+                passcodeConfigured?: boolean;
+                gaMeasurementId?: string;
+                metaPixelId?: string;
+                metaDomainVerification?: string;
+              };
+
+              if (
+                ownerData.passcodeConfigured ||
+                (ownerData.passcodeSalt && ownerData.passcodeHash)
+              ) {
+                setPasscodeAlreadySet(true);
+                saveLocalPasscodeConfigured(true);
+              }
+
+              if (
+                !nextUsesCustom &&
+                ownerData.passcodeSalt &&
+                ownerData.passcodeHash
+              ) {
+                const idToken = await user.getIdToken();
+                const syncResp = await fetch('/api/admin/sync-passcode', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    idToken,
+                    salt: ownerData.passcodeSalt,
+                    hash: ownerData.passcodeHash,
+                  }),
+                });
+                if (!cancelled && syncResp.ok) {
+                  nextUsesCustom = true;
+                  nextUsesEnv = false;
+                  nextRequiresSetup = false;
+                }
+              }
+
+              if (ownerData.gaMeasurementId && !getSavedLocalGa4Id()) {
+                saveLocalGa4Id(ownerData.gaMeasurementId);
+                setGaMeasurementInput(ownerData.gaMeasurementId);
+                loadGoogleAnalyticsTag(ownerData.gaMeasurementId);
+              }
+              if (ownerData.metaPixelId && !getSavedLocalMetaPixelId()) {
+                saveLocalMetaPixelId(ownerData.metaPixelId);
+                setMetaPixelInput(ownerData.metaPixelId);
+                loadMetaPixel(ownerData.metaPixelId);
+              }
+              if (
+                ownerData.metaDomainVerification &&
+                !getSavedLocalMetaDomainVerification()
+              ) {
+                saveLocalMetaDomainVerification(ownerData.metaDomainVerification);
+                setMetaDomainInput(ownerData.metaDomainVerification);
+                applyMetaDomainVerificationTag(ownerData.metaDomainVerification);
+              }
+            }
+          } catch {
+            // Keep server auth status if Firestore read is unavailable
           }
         }
-      )
-      .catch(() => {
+
         if (!cancelled) {
+          setRequiresSetup(nextRequiresSetup);
+          setUsesEnvPasscode(nextUsesEnv);
+          setUsesCustomPasscode(nextUsesCustom);
+        }
+      } catch {
+        if (!cancelled && !adminToken) {
           setAuthError('Unable to reach server authentication service.');
         }
-      })
-      .finally(() => {
-        if (!cancelled) setAuthStatusLoading(false);
-      });
+      } finally {
+        if (!cancelled) {
+          setAuthStatusLoading(false);
+        }
+      }
+    };
+
+    void syncAuthAndOwnerSettings();
     return () => {
       cancelled = true;
     };
-  }, [adminToken]);
+  }, [adminToken, user]);
 
   const stats = useMemo(() => {
     const pendingCount = orders.filter((o) => o.status !== 'Delivered').length;
@@ -385,6 +993,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         token?: string;
         error?: string;
         requiresSetup?: boolean;
+        authRecord?: { salt?: string; hash?: string };
       };
       if (!resp.ok || !data.token) {
         if (data.requiresSetup) {
@@ -397,6 +1006,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setPasscodeInput('');
       setConfirmPasscodeInput('');
       setRequiresSetup(false);
+      setPasscodeAlreadySet(true);
+      saveLocalPasscodeConfigured(true);
+      if (requiresSetup) {
+        setUsesCustomPasscode(true);
+        setUsesEnvPasscode(false);
+        if (data.authRecord?.salt && data.authRecord?.hash) {
+          void saveOwnerSettingsToFirestore({
+            passcodeSalt: data.authRecord.salt,
+            passcodeHash: data.authRecord.hash,
+            passcodeConfigured: true,
+          });
+        }
+      }
     } catch {
       setAuthError('Network error connecting to OZAAS server.');
     } finally {
@@ -472,6 +1094,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       const data = (await resp.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
+        authRecord?: { salt?: string; hash?: string };
       };
       if (!resp.ok || !data.ok) {
         if (resp.status === 401) {
@@ -487,11 +1110,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setUsesCustomPasscode(true);
       setUsesEnvPasscode(false);
       setRequiresSetup(false);
+      setPasscodeAlreadySet(true);
+      saveLocalPasscodeConfigured(true);
+      if (data.authRecord?.salt && data.authRecord?.hash) {
+        void saveOwnerSettingsToFirestore({
+          passcodeSalt: data.authRecord.salt,
+          passcodeHash: data.authRecord.hash,
+          passcodeConfigured: true,
+        });
+      } else {
+        void saveOwnerSettingsToFirestore({ passcodeConfigured: true });
+      }
       setNewCustomPasscode('');
       setConfirmCustomPasscode('');
       setIsPasscodeModalOpen(false);
       setSaveToast(
-        'Custom admin passcode saved! You can now log in with this passcode anytime.'
+        'Admin passcode saved permanently! You will not be asked to set it again.'
       );
       window.setTimeout(() => setSaveToast(''), 4000);
     } catch {
@@ -537,61 +1171,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleSaveGaConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminToken) return;
-    setGaConfigNotice(null);
-    setGaConfigSaving(true);
-    try {
-      const resp = await fetch('/api/admin/analytics-config', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
-        body: JSON.stringify({ measurementId: gaMeasurementInput.trim() }),
-      });
-      const data = (await resp.json().catch(() => ({}))) as {
-        ok?: boolean;
-        measurementId?: string;
-        error?: string;
-      };
-      if (!resp.ok) {
-        if (resp.status === 401) {
-          setAdminToken(null);
-          setAuthError('Session expired. Please sign in again.');
-          return;
-        }
-        setGaConfigNotice({
-          type: 'error',
-          text: data.error || 'Could not save Google Analytics Measurement ID.',
-        });
-        return;
-      }
-
-      const savedId = data.measurementId || '';
-      setGaMeasurementInput(savedId);
-      if (savedId) {
-        loadGoogleAnalyticsTag(savedId);
-      }
-      setAnalyticsReport((prev) =>
-        prev ? { ...prev, gaMeasurementId: savedId } : prev
-      );
-      setGaConfigNotice({
-        type: 'success',
-        text: savedId
-          ? `Google Analytics 4 tag (${savedId}) activated live across storefront!`
-          : 'Google Analytics tag cleared.',
-      });
-    } catch {
-      setGaConfigNotice({
-        type: 'error',
-        text: 'Network error saving GA4 Measurement ID.',
-      });
-    } finally {
-      setGaConfigSaving(false);
-    }
+    await saveGaMeasurementId(gaMeasurementInput, adminToken, false);
   };
 
   const openAddModal = () => {
     setFormState(EMPTY_FORM);
+    setPhotoUploadError('');
     setIsModalOpen(true);
   };
 
@@ -609,16 +1194,45 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       description: product.description,
       image: product.image,
     });
+    setPhotoUploadError('');
     setIsModalOpen(true);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setPhotoUploadError('');
     setIsProcessingPhoto(true);
     try {
       const compressed = await compressImageFile(file);
-      setFormState((prev) => ({ ...prev, image: compressed }));
+      let resolvedImageUrl = compressed;
+      if (adminToken) {
+        try {
+          const uploadResp = await fetch('/api/admin/upload-image', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${adminToken}`,
+            },
+            body: JSON.stringify({ dataUrl: compressed }),
+          });
+          if (uploadResp.ok) {
+            const uploaded = (await uploadResp.json()) as { url?: string };
+            if (uploaded.url) {
+              resolvedImageUrl = uploaded.url;
+            }
+          }
+        } catch {
+          // Fall back cleanly to compressed data URL locally
+        }
+      }
+      setFormState((prev) => ({ ...prev, image: resolvedImageUrl }));
+    } catch (err) {
+      setPhotoUploadError(
+        err instanceof Error
+          ? err.message
+          : 'Blocked unsafe or invalid image upload.'
+      );
     } finally {
       setIsProcessingPhoto(false);
     }
@@ -631,26 +1245,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       ? Number(formState.comparePricePkr)
       : undefined;
 
-    if (!formState.title.trim() || Number.isNaN(parsedPrice) || parsedPrice <= 0) {
+    const cleanTitle = sanitizeUserText(formState.title, 160);
+    if (!cleanTitle || Number.isNaN(parsedPrice) || parsedPrice <= 0) {
       return;
     }
 
+    const safeImage =
+      sanitizeMediaUrl(formState.image) || '/assets/thermex/tc001_ss_steel.jpg';
+
+    const finalPrice = toCharmPrice99(parsedPrice);
+    const finalCompare =
+      parsedCompare && parsedCompare > parsedPrice
+        ? toCharmPrice99(parsedCompare)
+        : undefined;
+
     const payload = {
-      title: formState.title.trim(),
+      title: cleanTitle,
       category: formState.category,
-      pricePkr: Math.round(parsedPrice),
+      pricePkr: finalPrice,
       comparePricePkr:
-        parsedCompare && parsedCompare > parsedPrice
-          ? Math.round(parsedCompare)
-          : undefined,
+        finalCompare && finalCompare > finalPrice ? finalCompare : undefined,
       stockStatus: formState.stockStatus,
-      capacityOrSpec: formState.capacityOrSpec.trim() || undefined,
+      capacityOrSpec:
+        sanitizeUserText(formState.capacityOrSpec, 140) || undefined,
       description:
-        formState.description.trim() ||
-        'Original kitchenware crafted for everyday durability.',
-      image:
-        formState.image.trim() ||
-        '/assets/aistudio/VF_2857_1.0_LT_MS_WHITE_REFILL_GOLDEN_FLOWER_BLACK_COLOR_0826bd49.jpeg',
+        sanitizeUserText(formState.description, 800) ||
+        'Original Thermex™ kitchenware crafted for everyday durability.',
+      image: safeImage,
     };
 
     if (formState.id) {
@@ -759,7 +1380,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </p>
               )}
 
-              {!requiresSetup && usesEnvPasscode && !usesCustomPasscode && (
+              {!requiresSetup && usesEnvPasscode && !usesCustomPasscode && !passcodeAlreadySet && (
                 <p className="rounded-xl border border-amber-200/80 dark:border-amber-500/25 bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2.5 text-center text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
                   Tip: Unlock with your Owner Google Account (ozaaspk.com@gmail.com) above to set your own custom admin passcode inside the dashboard.
                 </p>
@@ -818,7 +1439,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] hover:bg-gray-50 dark:hover:bg-white/10 whitespace-nowrap"
           >
             <KeyRound className="h-4 w-4" />
-            <span>{usesCustomPasscode ? 'Change Passcode' : 'Set Passcode'}</span>
+            <span>
+              {usesCustomPasscode || passcodeAlreadySet
+                ? 'Change Passcode'
+                : 'Set Passcode'}
+            </span>
           </button>
           <button
             type="button"
@@ -839,32 +1464,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       </div>
 
-      {!usesCustomPasscode && (
-        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-200/90 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/35 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-200">
-            <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[#E05A36] dark:text-[#F59E0B]" />
-            <div>
-              <p className="font-semibold">Set your personal admin passcode</p>
-              <p className="mt-0.5 text-amber-900/80 dark:text-amber-200/80">
-                Create a passcode you know so you can unlock Admin quickly even without Google Sign-In.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPasscodeUpdateError('');
-              setNewCustomPasscode('');
-              setConfirmCustomPasscode('');
-              setIsPasscodeModalOpen(true);
-            }}
-            className="min-h-[40px] shrink-0 rounded-xl bg-terracotta-cta px-4 py-2 text-xs font-semibold text-white shadow-sm hover:brightness-105 whitespace-nowrap"
-          >
-            Set My Passcode
-          </button>
-        </div>
-      )}
-
       {saveToast && (
         <div
           role="status"
@@ -882,7 +1481,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Total Products
           </p>
           <p className="font-mono-num mt-2 text-2xl font-bold text-[#0F3D3E] dark:text-[#5EEAD4] sm:text-3xl">
-            {stats.totalProducts}
+            <AnimatedNumber value={stats.totalProducts} />
           </p>
         </div>
 
@@ -891,7 +1490,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Pending Orders
           </p>
           <p className="font-mono-num mt-2 text-2xl font-bold text-[#E05A36] dark:text-[#FDBA74] sm:text-3xl">
-            {stats.pendingCount}
+            <AnimatedNumber value={stats.pendingCount} />
           </p>
         </div>
 
@@ -900,10 +1499,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Petrol Rate / Per-KM
           </p>
           <p className="font-mono-num mt-2 text-xl font-bold text-[#15803D] dark:text-[#4ADE80] sm:text-2xl">
-            Rs. {deliveryConfig.current_petrol_price_pkr}
+            <AnimatedPrice amount={deliveryConfig.current_petrol_price_pkr} />
             <span className="text-xs font-medium text-gray-500 dark:text-[#FAF9F6]/60">
               {' '}
-              (Rs. {deliveryConfig.total_per_km_rate}/km)
+              (<AnimatedNumber value={deliveryConfig.total_per_km_rate} decimals={2} prefix="Rs. " suffix="/km" />)
             </span>
           </p>
         </div>
@@ -913,7 +1512,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Total Revenue (PKR)
           </p>
           <p className="font-mono-num mt-2 text-xl font-bold text-[#112425] dark:text-[#FAF9F6] sm:text-2xl truncate">
-            {formatPkr(stats.totalRevenue)}
+            <AnimatedPrice amount={stats.totalRevenue} />
           </p>
         </div>
       </div>
@@ -931,7 +1530,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }`}
           >
             <Package className="h-4 w-4" />
-            <span>Products ({products.length})</span>
+            <span>
+              Products (<AnimatedNumber value={products.length} />)
+            </span>
           </button>
           <button
             type="button"
@@ -943,7 +1544,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }`}
           >
             <ClipboardList className="h-4 w-4" />
-            <span>Orders ({orders.length})</span>
+            <span>
+              Orders (<AnimatedNumber value={orders.length} />)
+            </span>
           </button>
           <button
             type="button"
@@ -1025,13 +1628,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <h3 className="mt-1 line-clamp-2 text-sm font-semibold text-[#112425] dark:text-[#FAF9F6]">
                     {product.title}
                   </h3>
-                  <div className="mt-2 flex items-baseline gap-2">
+                  <div className="mt-2 flex items-baseline gap-x-3.5 gap-y-0.5 flex-wrap">
                     <span className="font-mono-num text-sm font-bold text-[#0F3D3E] dark:text-[#5EEAD4]">
-                      {formatPkr(product.pricePkr)}
+                      <AnimatedPrice amount={product.pricePkr} />
                     </span>
                     {product.comparePricePkr && (
-                      <span className="font-mono-num text-xs text-gray-400 dark:text-[#FAF9F6]/45 line-through">
-                        {formatPkr(product.comparePricePkr)}
+                      <span className="font-mono-num text-xs text-gray-400 dark:text-[#FAF9F6]/45 line-through whitespace-nowrap">
+                        {formatPkrNoBreak(product.comparePricePkr)}
                       </span>
                     )}
                   </div>
@@ -1101,18 +1704,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
                     <p className="mt-1 text-xs text-gray-600 dark:text-[#FAF9F6]/70">
                       {order.karachiArea}
-                      {order.distanceKm ? ` (${order.distanceKm} km)` : ''} —{' '}
-                      {order.streetAddress}
+                      {order.distanceKm ? (
+                        <>
+                          {' '}
+                          (<AnimatedNumber value={order.distanceKm} decimals={1} suffix=" km" />)
+                        </>
+                      ) : (
+                        ''
+                      )}{' '}
+                      — {order.streetAddress}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="text-right">
                       <span className="font-mono-num block text-base font-bold text-[#0F3D3E] dark:text-[#5EEAD4]">
-                        {formatPkr(order.totalPkr)}
+                        <AnimatedPrice amount={order.totalPkr} />
                       </span>
                       <span className="font-mono-num block text-[11px] text-gray-500 dark:text-[#FAF9F6]/55">
-                        incl. {formatPkr(order.deliveryFeePkr)} shipping
+                        incl. <AnimatedPrice amount={order.deliveryFeePkr} /> shipping
                       </span>
                     </div>
                     <select
@@ -1143,7 +1753,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {order.items.map((item) => (
                       <span key={item.productId}>
                         <span className="font-mono-num font-semibold text-[#112425] dark:text-[#FAF9F6]">
-                          {item.quantity}×
+                          <AnimatedNumber value={item.quantity} suffix="×" />
                         </span>{' '}
                         {item.title}
                       </span>
@@ -1224,6 +1834,90 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </p>
           )}
 
+          {/* Active Antivirus & WebApp Security Shield Status */}
+          <div className="rounded-2xl border border-[#16A34A]/30 bg-white dark:bg-[#0D2728] p-5 space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#16A34A]/15 text-[#15803D] dark:text-[#4ADE80]">
+                  <ShieldCheck className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="font-display text-base font-bold text-[#112425] dark:text-[#FAF9F6]">
+                    OZAAS WebApp Antivirus &amp; Security Shield
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-[#FAF9F6]/65">
+                    Real-time malware signature scanning, upload binary validation,
+                    and flood/brute-force protection.
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-green-200 dark:border-green-500/30 bg-green-50 dark:bg-green-950/50 px-3 py-1 text-xs font-semibold text-[#15803D] dark:text-[#4ADE80]">
+                <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+                {securityReport?.status || 'Active'}
+              </span>
+            </div>
+
+            {securityReport && (
+              <>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="rounded-xl bg-[#FAF9F6] dark:bg-[#071A1B] p-3 border border-gray-100 dark:border-white/10">
+                    <p className="text-[11px] text-gray-500 dark:text-[#FAF9F6]/60">
+                      API Requests Scanned
+                    </p>
+                    <p className="font-mono-num mt-1 text-lg font-bold text-[#0F3D3E] dark:text-[#5EEAD4]">
+                      <AnimatedNumber value={securityReport.scannedRequests} />
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF9F6] dark:bg-[#071A1B] p-3 border border-gray-100 dark:border-white/10">
+                    <p className="text-[11px] text-gray-500 dark:text-[#FAF9F6]/60">
+                      Threats Blocked
+                    </p>
+                    <p className="font-mono-num mt-1 text-lg font-bold text-[#15803D] dark:text-[#4ADE80]">
+                      <AnimatedNumber value={securityReport.blockedThreats} />
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF9F6] dark:bg-[#071A1B] p-3 border border-gray-100 dark:border-white/10">
+                    <p className="text-[11px] text-gray-500 dark:text-[#FAF9F6]/60">
+                      Signature Rules
+                    </p>
+                    <p className="font-mono-num mt-1 text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
+                      <AnimatedNumber value={securityReport.signatureRulesCount} />
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF9F6] dark:bg-[#071A1B] p-3 border border-gray-100 dark:border-white/10">
+                    <p className="text-[11px] text-gray-500 dark:text-[#FAF9F6]/60">
+                      Rate-Limited Floods
+                    </p>
+                    <p className="font-mono-num mt-1 text-lg font-bold text-[#E05A36] dark:text-[#FDBA74]">
+                      <AnimatedNumber value={securityReport.rateLimitedRequests} />
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 text-xs">
+                  {securityReport.protections.map((layer) => (
+                    <div
+                      key={layer.name}
+                      className="rounded-xl border border-gray-100 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B] p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#112425] dark:text-[#FAF9F6]">
+                          {layer.name}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase text-[#15803D] dark:text-[#4ADE80]">
+                          {layer.status}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-gray-500 dark:text-[#FAF9F6]/65">
+                        {layer.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
           {/* Google Analytics 4 (GA4) Live Connector */}
           <form
             onSubmit={handleSaveGaConfig}
@@ -1269,10 +1963,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <input
                 type="text"
                 value={gaMeasurementInput}
-                onChange={(e) =>
-                  setGaMeasurementInput(e.target.value.toUpperCase())
-                }
-                placeholder="Paste GA4 Measurement ID (e.g. G-XXXXXXXXXX)"
+                onPaste={(e) => {
+                  const pasted = e.clipboardData.getData('text');
+                  const extracted = extractGa4MeasurementId(pasted);
+                  if (extracted) {
+                    e.preventDefault();
+                    setGaMeasurementInput(extracted);
+                    if (adminToken) {
+                      void saveGaMeasurementId(extracted, adminToken, false);
+                    }
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  const extracted =
+                    raw.includes('<') || raw.includes('googletagmanager.com') || raw.includes('=')
+                      ? extractGa4MeasurementId(raw)
+                      : '';
+                  if (extracted) {
+                    setGaMeasurementInput(extracted);
+                    if (adminToken) {
+                      void saveGaMeasurementId(extracted, adminToken, false);
+                    }
+                  } else {
+                    setGaMeasurementInput(raw.toUpperCase());
+                  }
+                }}
+                placeholder="Paste GA4 Measurement ID (e.g. G-XXXXXXXXXX) or full Google tag"
                 className="font-mono-num flex-1 min-h-[44px] rounded-xl border border-gray-200 dark:border-white/15 bg-[#FAF9F6] dark:bg-[#071A1B] px-3.5 text-sm text-[#112425] dark:text-[#FAF9F6] focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
               />
               <button
@@ -1287,8 +2004,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <p className="text-[11px] leading-relaxed text-gray-500 dark:text-[#FAF9F6]/60">
               In Google Analytics <strong>Installation instructions</strong>, open the{' '}
-              <strong>&ldquo;Install manually&rdquo;</strong> tab (this is a custom web app, not WordPress/Shopify), copy your{' '}
-              <span className="font-mono-num font-semibold">G-XXXXXXXXXX</span> Measurement ID, and save it above so live page views, product views, add-to-cart, and orders also flow into GA4.
+              <strong>&ldquo;Install manually&rdquo;</strong> tab (this is a custom web app, not WordPress/Shopify), copy either your{' '}
+              <span className="font-mono-num font-semibold">G-XXXXXXXXXX</span> Measurement ID or the full Google tag code snippet, and paste it above — it auto-extracts and saves automatically.
             </p>
 
             {gaConfigNotice && (
@@ -1304,6 +2021,323 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
           </form>
 
+          {/* Meta Ads (Facebook & Instagram Pixel, Domain Verification, CAPI & Catalog Feed) */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!adminToken) return;
+              void saveMetaAdsConfig({}, adminToken, false);
+            }}
+            className="rounded-2xl border border-[#2563EB]/25 dark:border-[#60A5FA]/25 bg-white dark:bg-[#0D2728] p-5 space-y-4"
+          >
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2563EB]/12 dark:bg-[#60A5FA]/15 text-[#2563EB] dark:text-[#60A5FA]">
+                  <Megaphone className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="font-display text-sm font-bold text-[#112425] dark:text-[#FAF9F6]">
+                    Meta Ads (Facebook &amp; Instagram) Pixel &amp; Catalog Setup
+                  </h3>
+                  <p className="text-[11px] text-gray-500 dark:text-[#FAF9F6]/65">
+                    Tracks PageView, ViewContent, Search, AddToCart, InitiateCheckout, Purchase &amp; WhatsApp Contact events.
+                  </p>
+                </div>
+              </div>
+
+              <span
+                className={`inline-flex w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                  analyticsReport?.metaPixelId
+                    ? 'bg-green-50 dark:bg-green-950/50 text-[#15803D] dark:text-[#4ADE80] border border-green-200 dark:border-green-500/30'
+                    : 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30'
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    analyticsReport?.metaPixelId
+                      ? 'bg-[#16A34A]'
+                      : 'bg-[#2563EB]'
+                  }`}
+                />
+                {analyticsReport?.metaPixelId
+                  ? `Pixel Connected (${analyticsReport.metaPixelId})`
+                  : 'Paste Meta Pixel ID to run Meta Ads'}
+              </span>
+            </div>
+
+            {/* Meta Pixel + Domain Verification Inputs */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 dark:text-[#FAF9F6]/80 mb-1">
+                  Meta Pixel / Dataset ID (or paste full Pixel code)
+                </label>
+                <input
+                  type="text"
+                  value={metaPixelInput}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData('text');
+                    const extracted = extractMetaPixelId(pasted);
+                    if (extracted) {
+                      e.preventDefault();
+                      setMetaPixelInput(extracted);
+                      if (adminToken) {
+                        void saveMetaAdsConfig({ metaPixelId: extracted }, adminToken, false);
+                      }
+                    }
+                  }}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    const extracted =
+                      raw.includes('<') || raw.includes('fbq(') || raw.includes('id=')
+                        ? extractMetaPixelId(raw)
+                        : '';
+                    if (extracted) {
+                      setMetaPixelInput(extracted);
+                      if (adminToken) {
+                        void saveMetaAdsConfig({ metaPixelId: extracted }, adminToken, false);
+                      }
+                    } else {
+                      setMetaPixelInput(raw.replace(/[^\d]/g, '').slice(0, 20));
+                    }
+                  }}
+                  placeholder="e.g. 123456789012345"
+                  className="font-mono-num w-full min-h-[42px] rounded-xl border border-gray-200 dark:border-white/15 bg-[#FAF9F6] dark:bg-[#071A1B] px-3.5 text-sm text-[#112425] dark:text-[#FAF9F6] focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 dark:text-[#FAF9F6]/80 mb-1">
+                  Meta Domain Verification Code (Optional · Business Settings)
+                </label>
+                <input
+                  type="text"
+                  value={metaDomainInput}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData('text');
+                    const extracted = extractMetaDomainVerification(pasted);
+                    if (extracted) {
+                      e.preventDefault();
+                      setMetaDomainInput(extracted);
+                      if (adminToken) {
+                        void saveMetaAdsConfig(
+                          { metaDomainVerification: extracted },
+                          adminToken,
+                          false
+                        );
+                      }
+                    }
+                  }}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    const extracted = raw.includes('<meta')
+                      ? extractMetaDomainVerification(raw)
+                      : '';
+                    setMetaDomainInput(extracted || raw.trim());
+                  }}
+                  placeholder='Paste code or <meta name="facebook-domain-verification" ...>'
+                  className="font-mono-num w-full min-h-[42px] rounded-xl border border-gray-200 dark:border-white/15 bg-[#FAF9F6] dark:bg-[#071A1B] px-3.5 text-sm text-[#112425] dark:text-[#FAF9F6] focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Optional Server-Side Conversions API (CAPI) Token + Test Event Code */}
+            <div className="rounded-xl border border-gray-100 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B] p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#112425] dark:text-[#FAF9F6]">
+                  <Server className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                  <span>Server-Side Conversions API (CAPI · Optional for iOS/AdBlock accuracy)</span>
+                </div>
+                {analyticsReport?.hasMetaCapiToken && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-green-100 dark:bg-green-950/60 px-2 py-0.5 text-[10px] font-bold text-[#15803D] dark:text-[#4ADE80]">
+                    <Check className="h-3 w-3" /> Server Token Active
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <input
+                  type="password"
+                  value={metaCapiTokenInput}
+                  onChange={(e) => setMetaCapiTokenInput(e.target.value)}
+                  autoComplete="off"
+                  placeholder={
+                    analyticsReport?.hasMetaCapiToken
+                      ? '•••••••••• (Saved on server · enter new to replace)'
+                      : 'Paste CAPI Access Token (optional)'
+                  }
+                  className="sm:col-span-2 font-mono-num min-h-[40px] rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-3 text-xs text-[#112425] dark:text-[#FAF9F6] focus:border-[#2563EB] focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={metaTestCodeInput}
+                  onChange={(e) => setMetaTestCodeInput(e.target.value.toUpperCase())}
+                  placeholder="Test Event Code (e.g. TEST12345)"
+                  className="font-mono-num min-h-[40px] rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-3 text-xs text-[#112425] dark:text-[#FAF9F6] focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p className="text-[11px] text-gray-500 dark:text-[#FAF9F6]/60">
+                  Browser Pixel works immediately with just Pixel ID. Add CAPI token from Meta Events Manager → Settings if you also want server-side deduplicated events.
+                </p>
+                <div className="flex items-center gap-2">
+                  {analyticsReport?.hasMetaCapiToken && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminToken &&
+                        void saveMetaAdsConfig({ clearCapiToken: true }, adminToken, false)
+                      }
+                      className="min-h-[38px] rounded-xl border border-red-200 dark:border-red-500/30 px-3 text-xs font-semibold text-[#DC2626] dark:text-[#FCA5A5] hover:bg-red-50 dark:hover:bg-red-950/30"
+                    >
+                      Remove Token
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={metaConfigSaving}
+                    className="min-h-[40px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 text-xs sm:text-sm font-semibold text-white shadow-sm hover:brightness-110 disabled:opacity-60 whitespace-nowrap"
+                  >
+                    <Save className="h-4 w-4" />
+                    <span>{metaConfigSaving ? 'Saving...' : 'Save & Activate Meta Ads'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Meta Commerce Product Catalog Feed & Campaign UTM Link Builder */}
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 pt-1">
+              <div className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B] p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#112425] dark:text-[#FAF9F6]">
+                    Meta Advantage+ Catalog Feed (<AnimatedNumber value={products.length} /> Products)
+                  </p>
+                  <span className="rounded-md bg-[#0F3D3E]/10 dark:bg-[#5EEAD4]/15 px-2 py-0.5 text-[10px] font-bold text-[#0F3D3E] dark:text-[#5EEAD4]">
+                    CSV Live Feed
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-500 dark:text-[#FAF9F6]/65">
+                  Paste this URL in <strong>Meta Commerce Manager → Add Items → Data Feed</strong> to auto-sync all Thermex products, prices (PKR), and photos for Dynamic Ads:
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={`${typeof window !== 'undefined' ? window.location.origin : 'https://ozaaspk.com'}/meta-catalog.csv`}
+                    className="font-mono-num flex-1 min-h-[38px] rounded-lg border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-2.5 text-[11px] text-[#112425] dark:text-[#FAF9F6]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const feedUrl = `${window.location.origin}/meta-catalog.csv`;
+                      void navigator.clipboard?.writeText(feedUrl);
+                      setCopiedMetaKey('catalog');
+                      window.setTimeout(() => setCopiedMetaKey(''), 2000);
+                    }}
+                    className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg bg-[#0F3D3E] dark:bg-[#5EEAD4] px-3 text-xs font-semibold text-white dark:text-[#071A1B] hover:opacity-90 shrink-0"
+                  >
+                    {copiedMetaKey === 'catalog' ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copy URL</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Meta Ad Campaign Destination Link Builder */}
+              <div className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B] p-3.5 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#112425] dark:text-[#FAF9F6]">
+                  <Link2 className="h-3.5 w-3.5 text-[#E05A36] dark:text-[#F59E0B]" />
+                  <span>Meta Ad Destination Link Builder (UTM Tracked)</span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <select
+                    value={metaUtmProductId}
+                    onChange={(e) => setMetaUtmProductId(e.target.value)}
+                    className="sm:col-span-2 min-h-[36px] rounded-lg border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-2.5 text-[11px] text-[#112425] dark:text-[#FAF9F6]"
+                  >
+                    <option value="store">Entire Storefront (Home Page)</option>
+                    {products.slice(0, 60).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} ({formatPkr(p.pricePkr)})
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={metaUtmSource}
+                    onChange={(e) =>
+                      setMetaUtmSource(e.target.value as 'meta' | 'facebook' | 'instagram')
+                    }
+                    className="min-h-[36px] rounded-lg border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-2.5 text-[11px] text-[#112425] dark:text-[#FAF9F6]"
+                  >
+                    <option value="meta">Meta (FB + IG)</option>
+                    <option value="facebook">Facebook Ads</option>
+                    <option value="instagram">Instagram Ads</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={metaUtmCampaign}
+                    onChange={(e) =>
+                      setMetaUtmCampaign(e.target.value.replace(/[^a-zA-Z0-9_-]/g, '_'))
+                    }
+                    placeholder="Campaign name (e.g. thermex_winter_sale)"
+                    className="font-mono-num flex-1 min-h-[36px] rounded-lg border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-2.5 text-[11px] text-[#112425] dark:text-[#FAF9F6]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const origin = window.location.origin;
+                      const url = new URL(origin);
+                      if (metaUtmProductId !== 'store') {
+                        url.searchParams.set('product', metaUtmProductId);
+                      }
+                      url.searchParams.set('utm_source', metaUtmSource);
+                      url.searchParams.set('utm_medium', 'paid_social');
+                      if (metaUtmCampaign.trim()) {
+                        url.searchParams.set('utm_campaign', metaUtmCampaign.trim());
+                      }
+                      void navigator.clipboard?.writeText(url.toString());
+                      setCopiedMetaKey('utm');
+                      window.setTimeout(() => setCopiedMetaKey(''), 2000);
+                    }}
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-terracotta-cta px-3 text-xs font-semibold text-white hover:brightness-105 shrink-0"
+                  >
+                    {copiedMetaKey === 'utm' ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Copied Link</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copy Ad Link</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {metaConfigNotice && (
+              <p
+                className={`rounded-xl px-3.5 py-2 text-xs font-medium ${
+                  metaConfigNotice.type === 'success'
+                    ? 'border border-green-200 dark:border-green-500/30 bg-green-50 dark:bg-green-950/50 text-[#15803D] dark:text-[#4ADE80]'
+                    : 'border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-950/50 text-[#DC2626] dark:text-[#FCA5A5]'
+                }`}
+              >
+                {metaConfigNotice.text}
+              </p>
+            )}
+          </form>
+
           {/* 6 KPI Cards: Visits, Views, Impressions, Clicks, CTR, Cart & Orders */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0D2728] p-4">
@@ -1312,10 +2346,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <Users className="h-4 w-4 text-[#0F3D3E] dark:text-[#5EEAD4]" />
               </div>
               <p className="font-mono-num mt-2 text-2xl font-bold text-[#112425] dark:text-[#FAF9F6]">
-                {analyticsReport?.totals.visits ?? 0}
+                <AnimatedNumber value={analyticsReport?.totals.visits ?? 0} />
               </p>
               <p className="mt-1 text-[11px] text-gray-500 dark:text-[#FAF9F6]/55">
-                {analyticsReport?.totals.uniqueVisitors ?? 0} unique visitors
+                <AnimatedNumber value={analyticsReport?.totals.uniqueVisitors ?? 0} /> unique visitors
               </p>
             </div>
 
@@ -1325,7 +2359,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <Eye className="h-4 w-4 text-[#0F3D3E] dark:text-[#5EEAD4]" />
               </div>
               <p className="font-mono-num mt-2 text-2xl font-bold text-[#112425] dark:text-[#FAF9F6]">
-                {analyticsReport?.totals.pageViews ?? 0}
+                <AnimatedNumber value={analyticsReport?.totals.pageViews ?? 0} />
               </p>
               <p className="mt-1 text-[11px] text-gray-500 dark:text-[#FAF9F6]/55">
                 Store &amp; policy pages
@@ -1338,7 +2372,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <BarChart3 className="h-4 w-4 text-[#E05A36] dark:text-[#F59E0B]" />
               </div>
               <p className="font-mono-num mt-2 text-2xl font-bold text-[#112425] dark:text-[#FAF9F6]">
-                {analyticsReport?.totals.impressions ?? 0}
+                <AnimatedNumber value={analyticsReport?.totals.impressions ?? 0} />
               </p>
               <p className="mt-1 text-[11px] text-gray-500 dark:text-[#FAF9F6]/55">
                 Product &amp; hero views
@@ -1351,7 +2385,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <MousePointerClick className="h-4 w-4 text-[#E05A36] dark:text-[#F59E0B]" />
               </div>
               <p className="font-mono-num mt-2 text-2xl font-bold text-[#112425] dark:text-[#FAF9F6]">
-                {analyticsReport?.totals.clicks ?? 0}
+                <AnimatedNumber value={analyticsReport?.totals.clicks ?? 0} />
               </p>
               <p className="mt-1 text-[11px] text-gray-500 dark:text-[#FAF9F6]/55">
                 Products, CTAs &amp; tabs
@@ -1364,7 +2398,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <TrendingUp className="h-4 w-4 text-[#15803D] dark:text-[#4ADE80]" />
               </div>
               <p className="font-mono-num mt-2 text-2xl font-bold text-[#15803D] dark:text-[#4ADE80]">
-                {analyticsReport?.totals.ctrPercent ?? 0}%
+                <AnimatedNumber
+                  value={analyticsReport?.totals.ctrPercent ?? 0}
+                  decimals={1}
+                  suffix="%"
+                />
               </p>
               <p className="mt-1 text-[11px] text-gray-500 dark:text-[#FAF9F6]/55">
                 Clicks ÷ Impressions
@@ -1377,11 +2415,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <ShoppingCart className="h-4 w-4 text-[#0F3D3E] dark:text-[#5EEAD4]" />
               </div>
               <p className="font-mono-num mt-2 text-xl font-bold text-[#0F3D3E] dark:text-[#5EEAD4]">
-                {analyticsReport?.totals.addToCarts ?? 0} /{' '}
-                {analyticsReport?.totals.orders ?? 0}
+                <AnimatedNumber value={analyticsReport?.totals.addToCarts ?? 0} /> /{' '}
+                <AnimatedNumber value={analyticsReport?.totals.orders ?? 0} />
               </p>
               <p className="mt-1 text-[11px] text-gray-500 dark:text-[#FAF9F6]/55">
-                {analyticsReport?.totals.conversionRatePercent ?? 0}% order conv.
+                <AnimatedNumber
+                  value={analyticsReport?.totals.conversionRatePercent ?? 0}
+                  decimals={1}
+                  suffix="%"
+                />{' '}
+                order conv.
               </p>
             </div>
           </div>
@@ -1436,10 +2479,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {day.date}
                           </span>
                           <div className="font-mono-num flex flex-wrap gap-3 text-[11px] text-gray-600 dark:text-[#FAF9F6]/70">
-                            <span>Visits: {day.visits}</span>
-                            <span>Views: {day.pageViews}</span>
-                            <span>Impr: {day.impressions}</span>
-                            <span>Clicks: {day.clicks}</span>
+                            <span>
+                              Visits: <AnimatedNumber value={day.visits} />
+                            </span>
+                            <span>
+                              Views: <AnimatedNumber value={day.pageViews} />
+                            </span>
+                            <span>
+                              Impr: <AnimatedNumber value={day.impressions} />
+                            </span>
+                            <span>
+                              Clicks: <AnimatedNumber value={day.clicks} />
+                            </span>
                           </div>
                         </div>
                         <div className="grid grid-cols-4 gap-1.5">
@@ -1539,7 +2590,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {step.label}
                           </span>
                           <span className="font-mono-num font-bold text-[#112425] dark:text-[#FAF9F6]">
-                            {step.value}
+                            <AnimatedNumber value={step.value} />
                           </span>
                         </div>
                         <div className="h-2.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
@@ -1574,7 +2625,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           {dev}
                         </span>
                         <span className="font-mono-num font-bold text-[#112425] dark:text-[#FAF9F6]">
-                          {analyticsReport?.devices[dev] ?? 0}
+                          <AnimatedNumber value={analyticsReport?.devices[dev] ?? 0} />
                         </span>
                       </div>
                     ))}
@@ -1600,7 +2651,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {src.source}
                           </span>
                           <span className="font-mono-num font-bold text-[#112425] dark:text-[#FAF9F6]">
-                            {src.visits}
+                            <AnimatedNumber value={src.visits} />
                           </span>
                         </div>
                       ))
@@ -1640,16 +2691,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {item.title}
                           </td>
                           <td className="font-mono-num py-2.5 px-2 text-right text-gray-600 dark:text-[#FAF9F6]/75">
-                            {item.impressions}
+                            <AnimatedNumber value={item.impressions} />
                           </td>
                           <td className="font-mono-num py-2.5 px-2 text-right font-semibold text-[#E05A36] dark:text-[#F59E0B]">
-                            {item.clicks}
+                            <AnimatedNumber value={item.clicks} />
                           </td>
                           <td className="font-mono-num py-2.5 px-2 text-right text-[#15803D] dark:text-[#4ADE80]">
-                            {item.ctrPercent}%
+                            <AnimatedNumber value={item.ctrPercent} decimals={1} suffix="%" />
                           </td>
                           <td className="font-mono-num py-2.5 pl-2 text-right font-bold text-[#0F3D3E] dark:text-[#5EEAD4]">
-                            {item.addToCarts}
+                            <AnimatedNumber value={item.addToCarts} />
                           </td>
                         </tr>
                       ))}
@@ -1680,7 +2731,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {pg.path}
                           </span>
                           <span className="font-mono-num font-bold">
-                            {pg.views}
+                            <AnimatedNumber value={pg.views} />
                           </span>
                         </div>
                       ))
@@ -1706,7 +2757,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         >
                           <span className="truncate pr-2">{ct.target}</span>
                           <span className="font-mono-num font-bold">
-                            {ct.count}
+                            <AnimatedNumber value={ct.count} />
                           </span>
                         </div>
                       ))
@@ -1954,11 +3005,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="rounded-xl bg-[#FAF9F6] dark:bg-[#071A1B] p-4 space-y-2.5 text-xs border border-gray-200/80 dark:border-white/10">
               <div className="flex justify-between">
                 <span className="text-gray-600 dark:text-[#FAF9F6]/70">
-                  Fuel Cost / km ({previewConfig.current_petrol_price_pkr} ÷{' '}
-                  {previewConfig.bike_fuel_average_km_per_liter})
+                  Fuel Cost / km (<AnimatedNumber value={previewConfig.current_petrol_price_pkr} /> ÷{' '}
+                  <AnimatedNumber value={previewConfig.bike_fuel_average_km_per_liter} />)
                 </span>
                 <span className="font-mono-num font-bold text-[#112425] dark:text-[#FAF9F6]">
-                  Rs. {preview10Km.fuel_cost_per_km}
+                  <AnimatedNumber value={preview10Km.fuel_cost_per_km ?? 0} decimals={2} prefix="Rs. " />
                 </span>
               </div>
               <div className="flex justify-between">
@@ -1966,13 +3017,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   Maintenance &amp; Rider Margin / km
                 </span>
                 <span className="font-mono-num font-bold text-[#112425] dark:text-[#FAF9F6]">
-                  Rs. {previewConfig.maintenance_and_rider_margin_per_km}
+                  <AnimatedNumber
+                    value={previewConfig.maintenance_and_rider_margin_per_km}
+                    decimals={2}
+                    prefix="Rs. "
+                  />
                 </span>
               </div>
               <div className="flex justify-between border-t border-gray-200 dark:border-white/10 pt-2 font-bold text-[#0F3D3E] dark:text-[#5EEAD4]">
                 <span>Total Per-KM Rate Applied</span>
                 <span className="font-mono-num">
-                  Rs. {preview10Km.total_per_km_rate} / km
+                  <AnimatedNumber value={preview10Km.total_per_km_rate ?? 0} decimals={2} prefix="Rs. " suffix=" / km" />
                 </span>
               </div>
             </div>
@@ -1982,39 +3037,47 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 Live Delivery &amp; Courier Tiers (PKR)
               </p>
               <div className="flex justify-between rounded-xl border border-gray-100 dark:border-white/10 px-3.5 py-2.5">
-                <span>Within {previewConfig.free_base_distance_km} km (Hub Zone)</span>
+                <span>
+                  Within <AnimatedNumber value={previewConfig.free_base_distance_km} decimals={1} suffix=" km" /> (Hub Zone)
+                </span>
                 <span className="font-mono-num font-bold text-[#15803D] dark:text-[#4ADE80]">
-                  {formatPkr(previewConfig.base_fare_pkr)}
+                  <AnimatedPrice amount={previewConfig.base_fare_pkr} />
                 </span>
               </div>
               <div className="flex justify-between rounded-xl border border-gray-100 dark:border-white/10 px-3.5 py-2.5">
-                <span>10 km Local Rider (Nazimabad / F.B Area)</span>
+                <span>
+                  <AnimatedNumber value={10} suffix=" km" /> Local Rider (Nazimabad / F.B Area)
+                </span>
                 <span className="font-mono-num font-bold">
-                  {formatPkr(preview10Km.total_delivery_fee_pkr)}
+                  <AnimatedPrice amount={preview10Km.total_delivery_fee_pkr} />
                 </span>
               </div>
               <div className="flex justify-between rounded-xl border border-gray-100 dark:border-white/10 px-3.5 py-2.5">
-                <span>20 km Local Rider (Tariq Rd / Saddar)</span>
+                <span>
+                  <AnimatedNumber value={20} suffix=" km" /> Local Rider (Tariq Rd / Saddar)
+                </span>
                 <span className="font-mono-num font-bold">
-                  {formatPkr(preview20Km.total_delivery_fee_pkr)}
+                  <AnimatedPrice amount={preview20Km.total_delivery_fee_pkr} />
                 </span>
               </div>
               <div className="flex justify-between rounded-xl border border-gray-100 dark:border-white/10 px-3.5 py-2.5">
-                <span>26 km Local Rider (Clifton / DHA)</span>
+                <span>
+                  <AnimatedNumber value={26} suffix=" km" /> Local Rider (Clifton / DHA)
+                </span>
                 <span className="font-mono-num font-bold">
-                  {formatPkr(preview26Km.total_delivery_fee_pkr)}
+                  <AnimatedPrice amount={preview26Km.total_delivery_fee_pkr} />
                 </span>
               </div>
               <div className="flex justify-between rounded-xl border border-green-200/70 dark:border-green-500/25 bg-green-50/70 dark:bg-green-950/30 px-3.5 py-2.5 text-[#15803D] dark:text-[#4ADE80]">
                 <span>All-Pakistan COD (Lahore, Islamabad, etc.)</span>
                 <span className="font-mono-num font-bold">
-                  {formatPkr(previewNationwide.total_delivery_fee_pkr)}
+                  <AnimatedPrice amount={previewNationwide.total_delivery_fee_pkr} />
                 </span>
               </div>
               <div className="flex justify-between rounded-xl border border-emerald-200/70 dark:border-emerald-500/25 bg-emerald-50/70 dark:bg-emerald-950/30 px-3.5 py-2.5 text-[#0F3D3E] dark:text-[#5EEAD4]">
                 <span>Worldwide Express (UAE, UK, USA, etc.)</span>
                 <span className="font-mono-num font-bold">
-                  {formatPkr(previewInternational.total_delivery_fee_pkr)}
+                  <AnimatedPrice amount={previewInternational.total_delivery_fee_pkr} />
                 </span>
               </div>
             </div>
@@ -2104,6 +3167,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       />
                     </div>
                   </div>
+                  {photoUploadError && (
+                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 dark:border-red-500/35 bg-red-50 dark:bg-red-950/50 px-3 py-2 text-xs font-medium text-[#DC2626] dark:text-[#FCA5A5]">
+                      <ShieldAlert className="h-4 w-4 shrink-0" />
+                      <span>{photoUploadError}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -2117,7 +3186,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onChange={(e) =>
                       setFormState((prev) => ({ ...prev, title: e.target.value }))
                     }
-                    placeholder="e.g. Vacuum Thermal Flask – 1.0L"
+                    placeholder="e.g. Vacuum Thermal Flask – 1 Ltr"
                     className="mt-1.5 w-full min-h-[44px] rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#071A1B] px-3.5 text-sm text-[#112425] dark:text-[#FAF9F6] focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
                   />
                 </div>
@@ -2183,9 +3252,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           pricePkr: e.target.value,
                         }))
                       }
-                      placeholder="3450"
+                      placeholder="4299"
                       className="font-mono-num mt-1.5 w-full min-h-[44px] rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#071A1B] px-3.5 text-sm text-[#112425] dark:text-[#FAF9F6] focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
                     />
+                    {Number(formState.pricePkr) >= 100 && (
+                      <p className="mt-1 text-[11px] text-[#0F3D3E] dark:text-[#5EEAD4]">
+                        Store price (*99 rule):{' '}
+                        <span className="font-mono-num font-semibold">
+                          {formatPkr(toCharmPrice99(Number(formState.pricePkr)))}
+                        </span>
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#112425] dark:text-[#FAF9F6]">
@@ -2222,7 +3299,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         capacityOrSpec: e.target.value,
                       }))
                     }
-                    placeholder="e.g. 1.0L · Glass Refill · 24h Retention"
+                    placeholder="e.g. 1 Ltr · Glass Refill · 24h Retention"
                     className="mt-1.5 w-full min-h-[44px] rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#071A1B] px-3.5 text-sm text-[#112425] dark:text-[#FAF9F6] focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
                   />
                 </div>
@@ -2292,7 +3369,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="flex items-center gap-2">
                   <KeyRound className="h-4 w-4 text-[#E05A36] dark:text-[#F59E0B]" />
                   <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                    {usesCustomPasscode
+                    {usesCustomPasscode || passcodeAlreadySet
                       ? 'Change Admin Passcode'
                       : 'Set Your Admin Passcode'}
                   </h2>

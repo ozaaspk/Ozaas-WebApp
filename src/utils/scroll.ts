@@ -3,21 +3,7 @@ export function scrollToSectionSafely(sectionId: string) {
   const el = document.getElementById(sectionId);
   if (!el) return;
 
-  const scrollContainer =
-    document.querySelector<HTMLElement>('[data-ozaas-scroll]');
-  if (scrollContainer && window.innerWidth < 768) {
-    const containerRect = scrollContainer.getBoundingClientRect();
-    const elRect = el.getBoundingClientRect();
-    const targetTop =
-      scrollContainer.scrollTop + (elRect.top - containerRect.top) - 8;
-    scrollContainer.scrollTo({
-      top: Math.max(0, targetTop),
-      behavior: 'smooth',
-    });
-    return;
-  }
-
-  const headerOffset = 76;
+  const headerOffset = window.innerWidth < 768 ? 88 : 76;
   const targetTop =
     el.getBoundingClientRect().top + window.scrollY - headerOffset;
   window.scrollTo({
@@ -28,11 +14,8 @@ export function scrollToSectionSafely(sectionId: string) {
 
 export function scrollToTopSafely() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const scrollContainer =
-    document.querySelector<HTMLElement>('[data-ozaas-scroll]');
-  if (scrollContainer && window.innerWidth < 768) {
-    scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
+  if (window.scrollY > 0 || document.documentElement.scrollTop > 0) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+

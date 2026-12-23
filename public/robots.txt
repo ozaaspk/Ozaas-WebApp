@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /meta-catalog.csv
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Facebot
+Allow: /
+
+Sitemap: https://ozaaspk.com/sitemap.xml

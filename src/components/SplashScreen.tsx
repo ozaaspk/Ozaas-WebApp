@@ -19,7 +19,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   useEffect(() => {
     if (!visible) return;
-    const durationMs = prefersReducedMotion ? 220 : 1150;
+    const durationMs = prefersReducedMotion ? 160 : 1250;
     const timer = window.setTimeout(() => {
       onFinish();
     }, durationMs);
@@ -32,8 +32,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         <motion.div
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.02 }}
-          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className={`fixed inset-0 z-[100] flex flex-col items-center justify-center px-6 select-none overflow-hidden transition-colors duration-200 ${
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+          onClick={onFinish}
+          className={`fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center px-6 select-none overflow-hidden transition-colors duration-200 ${
             isDark
               ? 'bg-[#071A1B] text-[#FAF9F6]'
               : 'bg-[#FAF9F6] text-[#112425]'
@@ -56,29 +57,32 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               initial={
                 prefersReducedMotion
                   ? { opacity: 1, scale: 1 }
-                  : { opacity: 0.9, scale: 0.96 }
+                  : { opacity: 0.75, scale: 0.82 }
               }
               animate={
                 prefersReducedMotion
                   ? { opacity: 1, scale: 1 }
-                  : { opacity: 1, scale: [0.96, 1.02, 1] }
+                  : { opacity: 1, scale: [0.82, 1.06, 0.99, 1] }
               }
-              transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
               className="flex items-center justify-center gap-3.5 sm:gap-5"
             >
-              {/* Transparent Emblem slides in cleanly from the left */}
+              {/* Transparent Emblem zooms in cleanly while sliding from the left */}
               <motion.div
                 initial={
                   prefersReducedMotion
                     ? { x: 0, opacity: 1, scale: 1, rotate: 0 }
-                    : { x: -56, opacity: 0, scale: 0.72, rotate: -6 }
+                    : { x: -56, opacity: 0, scale: 0.42, rotate: -6 }
                 }
-                animate={{ x: 0, opacity: 1, scale: 1, rotate: 0 }}
+                animate={
+                  prefersReducedMotion
+                    ? { x: 0, opacity: 1, scale: 1, rotate: 0 }
+                    : { x: 0, opacity: 1, scale: [0.42, 1.15, 0.96, 1.03, 1], rotate: 0 }
+                }
                 transition={{
-                  type: 'spring',
-                  stiffness: 250,
-                  damping: 22,
-                  mass: 0.9,
+                  duration: 0.72,
+                  times: [0, 0.45, 0.72, 0.88, 1],
+                  ease: [0.22, 1, 0.36, 1],
                 }}
                 className="relative flex items-center justify-center shrink-0"
               >
@@ -87,7 +91,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                     src={EMBLEM_SRC}
                     alt="OZAAS Emblem"
                     referrerPolicy="no-referrer"
-                    decoding="async"
+                    loading="eager"
+                    decoding="sync"
                     fetchPriority="high"
                     onError={() => setImgFailed(true)}
                     className={`h-14 sm:h-[72px] w-auto object-contain select-none ${
@@ -176,8 +181,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   }
                   animate={{ opacity: 1, letterSpacing: '0.28em' }}
                   transition={{
-                    duration: 0.45,
-                    delay: prefersReducedMotion ? 0 : 0.2,
+                    duration: 0.28,
+                    delay: prefersReducedMotion ? 0 : 0.14,
                     ease: [0.16, 1, 0.3, 1],
                   }}
                   className={`mt-1.5 text-[10px] sm:text-xs font-bold uppercase ${
@@ -199,7 +204,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 initial={{ scaleX: 0 }}
                 animate={{ scaleX: 1 }}
                 transition={{
-                  duration: prefersReducedMotion ? 0.18 : 1.0,
+                  duration: prefersReducedMotion ? 0.14 : 1.05,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 style={{ transformOrigin: 'left' }}

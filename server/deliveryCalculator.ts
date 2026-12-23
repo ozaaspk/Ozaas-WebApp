@@ -6,6 +6,8 @@
  * - Zone 3 (international): Tracked international parcel delivery worldwide.
  */
 
+import { resolveDestinationCourierProfile } from '../src/data/karachiAreas.ts';
+
 export type DeliveryZone = 'local' | 'nationwide' | 'international';
 
 export interface DeliveryConfig {
@@ -24,6 +26,8 @@ export interface DeliveryCalculationSuccess {
   deliverable: true;
   delivery_zone: DeliveryZone;
   delivery_tier_label: string;
+  estimated_days: string;
+  parcel_weight_kg: number;
   distance_km: number;
   base_fare_pkr: number;
   free_base_distance_km: number;
@@ -105,9 +109,21 @@ export function calculateDeliveryFee(params: {
   config: DeliveryConfig;
   deliveryZone?: DeliveryZone;
   outsideKarachi?: boolean;
+  areaLabel?: string;
+  cartWeightKg?: number;
 }): DeliveryCalculationResult {
-  const { distanceKm, config, outsideKarachi = false } = params;
+  const {
+    distanceKm,
+    config,
+    outsideKarachi = false,
+    areaLabel,
+    cartWeightKg = 0,
+  } = params;
   const normalizedDistance = Number(Math.max(0, distanceKm).toFixed(1));
+  const effectiveWeightKg =
+    Number.isFinite(cartWeightKg) && cartWeightKg > 0
+      ? Number(cartWeightKg.toFixed(1))
+      : 1;
   const {
     fuel_cost_per_km,
     total_per_km_rate,
@@ -125,12 +141,22 @@ export function calculateDeliveryFee(params: {
     }
   }
 
+  const profile = resolveDestinationCourierProfile(zone, areaLabel);
+
   if (zone === 'international') {
-    const fee = roundToNearestTenPkr(config.international_shipping_fee_pkr);
+    const adminBase = Number(config.international_shipping_fee_pkr ?? 4500);
+    const scaleFactor = adminBase / 4500;
+    const extraKg = Math.max(0, Math.ceil(effectiveWeightKg - 2));
+    const weightAddPkr = Math.min(3600, extraKg * 600);
+    const scaledBase = Math.round(profile.baseRatePkr * scaleFactor);
+    const fee =
+      adminBase <= 0 ? 0 : roundToNearestTenPkr(scaledBase + weightAddPkr);
     return {
       deliverable: true,
       delivery_zone: 'international',
-      delivery_tier_label: 'Worldwide Express Parcel',
+      delivery_tier_label: profile.tierLabel,
+      estimated_days: profile.estimatedDays,
+      parcel_weight_kg: effectiveWeightKg,
       distance_km: normalizedDistance,
       base_fare_pkr: config.base_fare_pkr,
       free_base_distance_km: config.free_base_distance_km,
@@ -149,11 +175,20 @@ export function calculateDeliveryFee(params: {
   }
 
   if (zone === 'nationwide') {
-    const fee = roundToNearestTenPkr(config.nationwide_courier_fee_pkr);
+    const adminBase = Number(config.nationwide_courier_fee_pkr ?? 350);
+    const scaleFactor = adminBase / 350;
+    // Standard Pakistan courier base covers up to 2.0kg; each additional kg adds Rs. 50 (capped at Rs. 350)
+    const extraKg = Math.max(0, Math.ceil(effectiveWeightKg - 2));
+    const weightAddPkr = Math.min(350, extraKg * 50);
+    const scaledBase = Math.round(profile.baseRatePkr * scaleFactor);
+    const fee =
+      adminBase <= 0 ? 0 : roundToNearestTenPkr(scaledBase + weightAddPkr);
     return {
       deliverable: true,
       delivery_zone: 'nationwide',
-      delivery_tier_label: 'All-Pakistan Express Courier (COD)',
+      delivery_tier_label: profile.tierLabel,
+      estimated_days: profile.estimatedDays,
+      parcel_weight_kg: effectiveWeightKg,
       distance_km: normalizedDistance,
       base_fare_pkr: config.base_fare_pkr,
       free_base_distance_km: config.free_base_distance_km,
@@ -182,12 +217,19 @@ export function calculateDeliveryFee(params: {
       config.base_fare_pkr + extra_km * raw_total_per_km_rate;
   }
 
+  // Modest bulk handling for heavy 6+ kg multi-cooler / multi-giftset rider dispatches
+  if (effectiveWeightKg > 6) {
+    raw_delivery_fee_pkr += 50;
+  }
+
   const total_delivery_fee_pkr = roundToNearestTenPkr(raw_delivery_fee_pkr);
 
   return {
     deliverable: true,
     delivery_zone: 'local',
-    delivery_tier_label: 'Same / Next-Day Express Rider (COD)',
+    delivery_tier_label: profile.tierLabel,
+    estimated_days: profile.estimatedDays,
+    parcel_weight_kg: effectiveWeightKg,
     distance_km: normalizedDistance,
     base_fare_pkr: config.base_fare_pkr,
     free_base_distance_km: config.free_base_distance_km,

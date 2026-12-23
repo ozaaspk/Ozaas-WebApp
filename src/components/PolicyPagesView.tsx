@@ -6,7 +6,6 @@ import {
   FileText,
   Mail,
   MapPin,
-  MessageCircle,
   Phone,
   Send,
   ShieldCheck,
@@ -14,29 +13,16 @@ import {
 } from 'lucide-react';
 import { OZAAS_WHATSAPP_DISPLAY } from '../data/initialCatalog';
 import { AppRoute } from '../types/store';
+import { AnimatedNumber } from './AnimatedNumber';
+import { PhoneNumberInput } from './PhoneNumberInput';
+import { WhatsAppIcon } from './WhatsAppIcon';
 import { buildWhatsAppUrl } from '../utils/formatters';
+import { sanitizeUserText } from '../utils/security';
 
 interface PolicyPagesViewProps {
   route: Exclude<AppRoute, 'store' | 'admin'>;
   onNavigate: (route: AppRoute, sectionId?: string) => void;
 }
-
-const COUNTRY_CODES = [
-  { id: 'PK', dial: '+92', label: '+92 (PK)' },
-  { id: 'AE', dial: '+971', label: '+971 (UAE)' },
-  { id: 'SA', dial: '+966', label: '+966 (KSA)' },
-  { id: 'GB', dial: '+44', label: '+44 (UK)' },
-  { id: 'US', dial: '+1', label: '+1 (US)' },
-  { id: 'CA', dial: '+1', label: '+1 (CA)' },
-  { id: 'QA', dial: '+974', label: '+974 (QA)' },
-  { id: 'KW', dial: '+965', label: '+965 (KW)' },
-  { id: 'OM', dial: '+968', label: '+968 (OM)' },
-  { id: 'BH', dial: '+973', label: '+973 (BH)' },
-  { id: 'AU', dial: '+61', label: '+61 (AU)' },
-  { id: 'MY', dial: '+60', label: '+60 (MY)' },
-  { id: 'TR', dial: '+90', label: '+90 (TR)' },
-  { id: 'DE', dial: '+49', label: '+49 (DE)' },
-];
 
 export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
   route,
@@ -44,7 +30,6 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 }) => {
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
-  const [contactCountryId, setContactCountryId] = useState('PK');
   const [contactPhone, setContactPhone] = useState('');
   const [contactSubject, setContactSubject] = useState('');
   const [contactMessage, setContactMessage] = useState('');
@@ -52,18 +37,17 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      !contactName.trim() ||
-      !contactEmail.trim() ||
-      !contactPhone.trim() ||
-      !contactMessage.trim()
-    ) {
+    const safeName = sanitizeUserText(contactName, 100);
+    const safeEmail = sanitizeUserText(contactEmail, 120);
+    const safePhone = sanitizeUserText(contactPhone, 30);
+    const safeMessage = sanitizeUserText(contactMessage, 1500);
+
+    if (!safeName || !safeEmail || !safePhone || !safeMessage) {
       return;
     }
     setContactSent(true);
     setContactName('');
     setContactEmail('');
-    setContactCountryId('PK');
     setContactPhone('');
     setContactSubject('');
     setContactMessage('');
@@ -92,14 +76,14 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 OZAAS · Ideas Life
               </p>
               <h1 className="font-display mt-2 text-2xl sm:text-4xl font-bold tracking-tight">
-                About OZAAS Kitchenware
+                About OZAAS · Authorized Thermex™ Store
               </h1>
               <p className="mt-3 text-sm sm:text-base leading-relaxed text-gray-600 dark:text-[#FAF9F6]/80 max-w-3xl">
                 Headquartered in Karachi, Pakistan, OZAAS (ozaaspk.com)
-                specializes in dependable, everyday kitchenware crafted for
-                modern homes — combining insulated thermal performance, seasoned
-                hardwood utility, and heirloom-grade stainless steel cutlery
-                delivered across Pakistan and worldwide.
+                exclusively retails original Thermex™ insulated kitchenware —
+                spanning vacuum thermal flasks, beverage coolers, casserole
+                hotpots, and bridal giftsets delivered across Pakistan and
+                worldwide.
               </p>
             </header>
 
@@ -107,13 +91,13 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
               <div className="rounded-2xl border border-gray-200/80 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B] p-5">
                 <ShieldCheck className="h-5 w-5 text-[#0F3D3E] dark:text-[#5EEAD4]" />
                 <h2 className="mt-3 font-display text-lg font-bold">
-                  100% Original Products
+                  <AnimatedNumber value={100} suffix="%" durationMs={1650} /> Original Thermex™
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-[#FAF9F6]/75">
-                  Every vacuum thermos flask, wooden cooking spoon, and cutlery
-                  set is physically inspected at our North Karachi dispatch
-                  facility before packing to verify finish, weight, and seal
-                  integrity.
+                  Every Thermex vacuum flask, water cooler faucet, insulated
+                  hotpot, and giftset carton is physically inspected at our North
+                  Karachi dispatch facility before packing to verify finish and
+                  thermal seal integrity.
                 </p>
               </div>
 
@@ -144,23 +128,26 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
             <section className="space-y-3 text-sm sm:text-base leading-relaxed text-gray-700 dark:text-[#FAF9F6]/85">
               <h2 className="font-display text-xl font-bold text-[#112425] dark:text-[#FAF9F6]">
-                Our Signature Collections
+                Our Thermex™ Collections
               </h2>
               <p>
-                <strong>Vacuum Thermal Flasks:</strong> Double-walled insulated
-                1.0L thermal jugs engineered with borosilicate glass refills to
-                keep chai, kahwa, and hot beverages piping hot for up to 24 hours.
+                <strong>Vacuum Thermal Flasks:</strong> Full{' '}
+                <AnimatedNumber value={2026} useGrouping={false} durationMs={1800} /> range across
+                Series MS, SS, CS, SSD, SSPG, SSPS, Gold, Plastic Body, Imported,
+                IMH, Ibex, and Day Night — engineered for up to{' '}
+                <AnimatedNumber value={24} durationMs={1600} />-hour hot and
+                cold retention.
               </p>
               <p>
-                <strong>Natural Wooden Kitchenware:</strong> Smoothly sanded,
-                splinter-free shisham and seasoned hardwood spatulas, palta,
-                daal ghota, and belna rolling pins designed to protect non-stick,
-                granite, and ceramic cookware surfaces.
+                <strong>Water Coolers &amp; Dispensers:</strong> Heavy-duty TC001
+                (<AnimatedNumber value={11.0} decimals={1} useGrouping={false} durationMs={1600} />L), TC002 (<AnimatedNumber value={9.0} decimals={1} useGrouping={false} durationMs={1600} />L), and IMH5001 (<AnimatedNumber value={4.5} decimals={1} useGrouping={false} durationMs={1600} />L) insulated coolers built
+                in brushed steel, metallic copper, mirror chrome, and mirror gold.
               </p>
               <p>
-                <strong>Stainless Steel Cutlery &amp; Tools:</strong> Heavy-gauge
-                18/10 mirror-finish table spoons, forks, rice spoons, teaspoons,
-                tawa pans, and gift-ready ceramic mugs.
+                <strong>Insulated Hotpots &amp; Bridal Giftsets:</strong> Single
+                Small/Medium/Large casseroles, <AnimatedNumber value={3} useGrouping={false} durationMs={1400} />-piece nested hotpot sets, and{' '}
+                <AnimatedNumber value={4} useGrouping={false} durationMs={1400} />-piece / <AnimatedNumber value={5} useGrouping={false} durationMs={1400} />-piece Vol:<AnimatedNumber value={1} useGrouping={false} durationMs={1400} /> &amp; Vol:<AnimatedNumber value={2} useGrouping={false} durationMs={1400} /> Giftsets ready for family dining
+                and gifting.
               </p>
             </section>
           </div>
@@ -227,7 +214,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                       <div>
                         <p className="font-semibold">Business Hours</p>
                         <p className="text-xs text-gray-500 dark:text-[#FAF9F6]/65">
-                          Monday – Saturday, 9:00 AM – 5:00 PM PKT
+                          Monday – Saturday, <AnimatedNumber value={9} useGrouping={false} durationMs={1400} />:00 AM – <AnimatedNumber value={5} useGrouping={false} durationMs={1400} />:00 PM PKT
                         </p>
                       </div>
                     </li>
@@ -241,7 +228,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-whatsapp-cta px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 transition"
                   >
-                    <MessageCircle className="h-4 w-4" />
+                    <WhatsAppIcon className="h-4 w-4" />
                     <span>Message Us on WhatsApp</span>
                   </a>
                 </div>
@@ -257,7 +244,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                     <p className="text-sm text-gray-700 dark:text-[#FAF9F6]/80">
                       Thank you for contacting OZAAS. Our support desk at{' '}
                       <span className="font-semibold">info@ozaaspk.com</span>{' '}
-                      responds to all inquiries within 1 business day.
+                      responds to all inquiries within <AnimatedNumber value={1} useGrouping={false} durationMs={1400} /> business day.
                     </p>
                     <button
                       type="button"
@@ -315,38 +302,16 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                         >
                           Phone / WhatsApp *
                         </label>
-                        <div className="flex items-stretch gap-2">
-                          <select
-                            id="contact-country-code"
-                            aria-label="Country calling code"
-                            value={contactCountryId}
-                            onChange={(e) => setContactCountryId(e.target.value)}
-                            className="font-mono-num min-h-[44px] w-[108px] shrink-0 rounded-xl border border-gray-200 dark:border-white/15 bg-[#FAF9F6] dark:bg-[#071A1B] px-2.5 text-xs font-medium focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
-                          >
-                            {COUNTRY_CODES.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.label}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            id="contact-phone"
-                            type="tel"
-                            inputMode="numeric"
-                            pattern="[0-9\s\-]*"
-                            autoComplete="tel-national"
-                            required
-                            minLength={7}
-                            value={contactPhone}
-                            onChange={(e) =>
-                              setContactPhone(
-                                e.target.value.replace(/[^\d\s-]/g, '')
-                              )
-                            }
-                            placeholder="300-920 8081"
-                            className="font-mono-num min-h-[44px] min-w-0 flex-1 rounded-xl border border-gray-200 dark:border-white/15 bg-[#FAF9F6] dark:bg-[#071A1B] px-3.5 text-sm focus:border-[#0F3D3E] dark:focus:border-[#F59E0B] focus:outline-none"
-                          />
-                        </div>
+                        <PhoneNumberInput
+                          id="contact-phone"
+                          value={contactPhone}
+                          onChange={setContactPhone}
+                          preferredCountryCode="PK"
+                          required
+                          minLength={7}
+                          buttonClassName="!bg-[#FAF9F6] dark:!bg-[#071A1B]"
+                          inputClassName="!bg-[#FAF9F6] dark:!bg-[#071A1B]"
+                        />
                       </div>
 
                       <div className="sm:col-span-5">
@@ -409,13 +374,13 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 Privacy Policy
               </h1>
               <p className="mt-2 text-xs text-gray-500 dark:text-[#FAF9F6]/60">
-                Last updated: December 2026 · Applicable to ozaaspk.com (OZAAS)
+                Last updated: December <AnimatedNumber value={2026} useGrouping={false} durationMs={1750} /> · Applicable to ozaaspk.com (OZAAS)
               </p>
             </header>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                1. Information We Collect
+                <AnimatedNumber value={1} useGrouping={false} durationMs={1400} />. Information We Collect
               </h2>
               <p>
                 When you browse OZAAS or place an order, we collect only the
@@ -431,13 +396,16 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                2. Google AdSense, Cookies &amp; Third-Party Advertising
+                <AnimatedNumber value={2} useGrouping={false} durationMs={1400} />. Google AdSense, Cookies &amp; GDPR / User Consent
               </h2>
               <p>
-                OZAAS may display advertisements served by Google AdSense and
-                certified third-party ad vendors. Third-party vendors, including
-                Google, use cookies to serve ads based on a visitor&apos;s prior
-                visits to our website or other websites on the Internet.
+                OZAAS displays a cookie consent banner on first visit so
+                visitors (including EEA, UK, and international users) can choose
+                between Essential Only storage or full analytics and advertising
+                cookies. Third-party vendors, including Google, use cookies
+                (including the DoubleClick / DART cookie) to serve ads based on
+                a visitor&apos;s prior visits to our website or other websites on
+                the Internet.
               </p>
               <p>
                 Google&apos;s use of advertising cookies enables it and its
@@ -462,13 +430,21 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 >
                   aboutads.info
                 </a>
+                . You can also request access, correction, or deletion of any
+                order information by emailing{' '}
+                <a
+                  href="mailto:info@ozaaspk.com"
+                  className="font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] underline"
+                >
+                  info@ozaaspk.com
+                </a>
                 .
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                3. Location Data &amp; Google Maps Services
+                <AnimatedNumber value={3} useGrouping={false} durationMs={1400} />. Location Data &amp; Google Maps Services
               </h2>
               <p>
                 If you grant browser location permission or drop a pin on our
@@ -482,7 +458,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                4. Data Sharing &amp; Security
+                <AnimatedNumber value={4} useGrouping={false} durationMs={1400} />. Data Sharing &amp; Security
               </h2>
               <p>
                 We never sell, rent, or trade your personal contact information or
@@ -494,11 +470,11 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                5. Children&apos;s Information &amp; Contact
+                <AnimatedNumber value={5} useGrouping={false} durationMs={1400} />. Children&apos;s Information &amp; Contact
               </h2>
               <p>
                 OZAAS does not knowingly collect personal information from
-                children under the age of 13. If you have questions regarding your
+                children under the age of <AnimatedNumber value={13} durationMs={1400} />. If you have questions regarding your
                 data, cookie preferences, or this Privacy Policy, please email us
                 at{' '}
                 <a
@@ -523,13 +499,13 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                 Terms &amp; Conditions
               </h1>
               <p className="mt-2 text-xs text-gray-500 dark:text-[#FAF9F6]/60">
-                Effective: December 2026 · OZAAS (ozaaspk.com)
+                Effective: December <AnimatedNumber value={2026} useGrouping={false} durationMs={1750} /> · OZAAS (ozaaspk.com)
               </p>
             </header>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                1. Acceptance of Terms
+                <AnimatedNumber value={1} useGrouping={false} durationMs={1400} />. Acceptance of Terms
               </h2>
               <p>
                 By accessing and placing orders through OZAAS (ozaaspk.com), you
@@ -541,7 +517,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                2. Product Listings, Stock &amp; Pricing
+                <AnimatedNumber value={2} useGrouping={false} durationMs={1400} />. Product Listings, Stock &amp; Pricing
               </h2>
               <p>
                 All prices on OZAAS are listed in Pakistani Rupees (PKR). While
@@ -555,7 +531,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                3. Nationwide COD &amp; Worldwide Orders
+                <AnimatedNumber value={3} useGrouping={false} durationMs={1400} />. Nationwide COD &amp; Worldwide Orders
               </h2>
               <p>
                 We ship across all cities in Pakistan (via Cash on Delivery) as
@@ -568,7 +544,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                4. Intellectual Property
+                <AnimatedNumber value={4} useGrouping={false} durationMs={1400} />. Intellectual Property
               </h2>
               <p>
                 All OZAAS branding, logos, product descriptions, photography, and
@@ -580,7 +556,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                5. Changes &amp; Contact
+                <AnimatedNumber value={5} useGrouping={false} durationMs={1400} />. Changes &amp; Contact
               </h2>
               <p>
                 We may update these terms periodically to reflect operational
@@ -665,36 +641,36 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                1. All-Pakistan COD &amp; Worldwide Shipping Coverage
+                <AnimatedNumber value={1} useGrouping={false} durationMs={1400} />. All-Pakistan COD &amp; Worldwide Shipping Coverage
               </h2>
               <p>
                 All orders are dispatched daily from our Sector 7D/1 North
                 Karachi fulfillment center. We offer same/next-day express rider
-                delivery locally, 2–5 business day Cash on Delivery (COD) across
+                delivery locally, <AnimatedNumber value={2} useGrouping={false} durationMs={1400} />–<AnimatedNumber value={5} useGrouping={false} durationMs={1400} /> business day Cash on Delivery (COD) across
                 every city in Pakistan (Lahore, Islamabad, Rawalpindi,
                 Faisalabad, Multan, Peshawar, Quetta &amp; nationwide), and
-                tracked international air parcel shipping (5–10 business days)
+                tracked international air parcel shipping (<AnimatedNumber value={5} useGrouping={false} durationMs={1400} />–<AnimatedNumber value={10} useGrouping={false} durationMs={1400} /> business days)
                 worldwide.
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                2. Open-Parcel Inspection &amp; 7-Day Replacement
+                <AnimatedNumber value={2} useGrouping={false} durationMs={1400} />. Open-Parcel Inspection &amp; <AnimatedNumber value={7} useGrouping={false} durationMs={1400} />-Day Replacement
               </h2>
               <p>
-                We inspect every vacuum flask glass refill, wooden utensil, and
-                cutlery box prior to dispatch. If an item arrives damaged,
-                cracked, or incorrect, notify us within 48 hours of delivery via
-                WhatsApp ({OZAAS_WHATSAPP_DISPLAY}) or email (info@ozaaspk.com)
-                with a photo of the item and order ID for a prompt replacement or
-                exchange within 7 days.
+                We inspect every Thermex vacuum flask glass refill, water cooler
+                tap, hotpot casing, and giftset prior to dispatch. If an item
+                arrives damaged, cracked, or incorrect, notify us within <AnimatedNumber value={48} durationMs={1600} /> hours
+                of delivery via WhatsApp ({OZAAS_WHATSAPP_DISPLAY}) or email
+                (info@ozaaspk.com) with a photo of the item and order ID for a
+                prompt replacement or exchange within <AnimatedNumber value={7} useGrouping={false} durationMs={1400} /> days.
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                3. Return Eligibility
+                <AnimatedNumber value={3} useGrouping={false} durationMs={1400} />. Return Eligibility
               </h2>
               <p>
                 Returned items must be unused, unwashed, and in their original

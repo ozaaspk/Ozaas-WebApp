@@ -1,0 +1,104 @@
+[
+  {
+    "id": "rev-karachi",
+    "productId": "thermex-ss-t1",
+    "productTitle": "Thermex Series SS – Model T1 Vacuum Flask (1.0L)",
+    "reviewerName": "Hina Farooq",
+    "location": "Gulshan-e-Iqbal, Karachi, Pakistan",
+    "rating": 5,
+    "comment": "Ordered in the morning via Cash on Delivery and received at my doorstep the same afternoon with sealed bubble-wrap protection. Keeps doodh patti chai steaming hot well past 18 hours.",
+    "photos": [
+      "/assets/thermex/ss_t1.jpg.webp"
+    ],
+    "caption": "Delivered same-day in Karachi · Brushed SS 1.0L unboxed",
+    "verifiedPurchase": true,
+    "orderId": "OZ-1984",
+    "dateLabel": "November 2026",
+    "createdAt": "2026-11-24T10:15:00.000Z"
+  },
+  {
+    "id": "rev-dubai",
+    "productId": "thermex-giftset-v2-cs",
+    "productTitle": "Thermex TGS002 Series CS Copper Giftset (4 / 5 Pcs)",
+    "reviewerName": "Tariq Al-Mansoor",
+    "location": "Jumeirah Village, Dubai, UAE",
+    "rating": 5,
+    "comment": "Arrived in Dubai via air parcel double-boxed with zero scratches on the Satin Copper shells. Heavy-gauge stainless interiors hold biryani and chilled drinks cleanly throughout family Friday gatherings.",
+    "photos": [
+      "/assets/thermex/tgs2_5_cs_blackgold.jpg.webp"
+    ],
+    "caption": "Dubai unboxing · Matched Copper Cooler & Casserole Set",
+    "verifiedPurchase": true,
+    "orderId": "OZ-1992",
+    "dateLabel": "November 2026",
+    "createdAt": "2026-11-26T14:20:00.000Z"
+  },
+  {
+    "id": "rev-london",
+    "productId": "thermex-tc001-ss",
+    "productTitle": "Thermex TC001 Series SS Water Cooler (11.0L)",
+    "reviewerName": "Sadia Rahman",
+    "location": "Ilford, London, United Kingdom",
+    "rating": 5,
+    "comment": "Ordered for our London home events — crisp brushed steel exterior, zero tap dripping even after continuous pours, and solid lid seal. Packing easily survived international transit.",
+    "photos": [
+      "/assets/thermex/tc001_ss_steel.jpg.webp"
+    ],
+    "caption": "London kitchen unboxing · 11.0L Stainless Dispenser Cooler",
+    "verifiedPurchase": true,
+    "orderId": "OZ-1951",
+    "dateLabel": "October 2026",
+    "createdAt": "2026-10-18T11:45:00.000Z"
+  },
+  {
+    "id": "rev-toronto",
+    "productId": "thermex-giftset-v2-sspg",
+    "productTitle": "Thermex TGS002 Series SSPG Mirror Gold Giftset",
+    "reviewerName": "Zainab & Omar Qureshi",
+    "location": "Mississauga, Toronto, Canada",
+    "rating": 5,
+    "comment": "Bought the Mirror Gold & Matte Black bridal set for our new home in Toronto. Every piece nested inside molded foam and matches our formal dining service effortlessly.",
+    "photos": [
+      "/assets/thermex/tgs2_5_sspg_black.jpg.webp"
+    ],
+    "caption": "Toronto parcel reveal · Foam-cradled 5-Piece Gold Set",
+    "verifiedPurchase": true,
+    "orderId": "OZ-2009",
+    "dateLabel": "November 2026",
+    "createdAt": "2026-11-29T16:10:00.000Z"
+  },
+  {
+    "id": "rev-riyadh",
+    "productId": "thermex-giftset-v1-cs",
+    "productTitle": "Thermex TGS001 Series CS Copper Giftset (11.0L)",
+    "reviewerName": "Faisal Al-Harbi",
+    "location": "Al-Olaya, Riyadh, Saudi Arabia",
+    "rating": 5,
+    "comment": "Used daily for majlis Arabic qahwa and weekend kabsa serving in Riyadh. The 11.0L cooler stays cold all day and the black-gold trim still shines after dozens of washes.",
+    "photos": [
+      "/assets/thermex/tgs1_5_cs_blackgold.jpg.webp"
+    ],
+    "caption": "Riyadh delivery · TGS001 5-Pcs Black-Gold Edition",
+    "verifiedPurchase": true,
+    "orderId": "OZ-1970",
+    "dateLabel": "October 2026",
+    "createdAt": "2026-10-22T09:30:00.000Z"
+  },
+  {
+    "id": "rev-lahore",
+    "productId": "thermex-hp3-cs",
+    "productTitle": "Thermex Series CS 3-Pcs Copper Hotpot Set (S + M + L)",
+    "reviewerName": "Kamran Qureshi",
+    "location": "DHA Phase 5, Lahore, Pakistan",
+    "rating": 5,
+    "comment": "Reached Lahore in two days on open-box Cash on Delivery. All three sizes nest tightly for rotis, haleem, and pulao, keeping dinner warm without drying anything out.",
+    "photos": [
+      "/assets/thermex/hp3_cs_copper.jpg.webp"
+    ],
+    "caption": "Lahore COD check · 3-Pcs Satin Copper Hotpots",
+    "verifiedPurchase": true,
+    "orderId": "OZ-2038",
+    "dateLabel": "December 2026",
+    "createdAt": "2026-12-03T12:00:00.000Z"
+  }
+]

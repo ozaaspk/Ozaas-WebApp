@@ -15,6 +15,36 @@ if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
     }
   };
+
+  // Delegated instant tactile press class so fast mobile taps and clicks always show crisp depression feedback
+  const PRESS_SELECTOR =
+    'button:not(:disabled):not(.no-tactile), [role="button"]:not([aria-disabled="true"]):not(.no-tactile), summary, a.ozaas-tactile, a.rounded-xl, a.rounded-full, a.rounded-lg';
+
+  const triggerTactilePress = (target: EventTarget | null) => {
+    if (!(target instanceof Element)) return;
+    const el = target.closest(PRESS_SELECTOR) as HTMLElement | null;
+    if (!el) return;
+    el.classList.remove('ozaas-pressed');
+    void el.offsetWidth;
+    el.classList.add('ozaas-pressed');
+    window.setTimeout(() => {
+      el.classList.remove('ozaas-pressed');
+    }, 150);
+  };
+
+  document.addEventListener('pointerdown', (e) => triggerTactilePress(e.target), {
+    passive: true,
+    capture: true,
+  });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        triggerTactilePress(e.target);
+      }
+    },
+    { passive: true, capture: true }
+  );
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

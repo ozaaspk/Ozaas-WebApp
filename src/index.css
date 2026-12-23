@@ -5,7 +5,7 @@
   :root {
     --font-display: 'Playfair Display', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-mono: 'DM Sans', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --bg-alabaster: #FAF9F6;
     --emerald-deep: #0F3D3E;
     --copper-accent: #E05A36;
@@ -13,6 +13,7 @@
 
   html {
     font-family: var(--font-sans);
+    font-variant-numeric: lining-nums;
     background-color: #FAF9F6;
     color: #112425;
     scroll-behavior: smooth;
@@ -28,11 +29,13 @@
 
 .font-display {
   font-family: var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-.font-mono-num {
+.font-mono-num,
+.tabular-nums {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .bg-emerald-luxury {
@@ -59,8 +62,305 @@
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 260px 390px;
+}
+
+@keyframes ozaas-hero-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  33% {
+    transform: translate3d(-8px, 0, 0);
+  }
+  66% {
+    transform: translate3d(6px, 0, 0);
+  }
+}
+
+.ozaas-hero-drift {
+  animation: ozaas-hero-drift 8.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes ozaas-float-up {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.ozaas-float-up {
+  animation: ozaas-float-up 2.2s ease-in-out infinite;
+}
+
+@keyframes ozaas-arrow-nudge {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+.ozaas-arrow-nudge {
+  animation: ozaas-arrow-nudge 1.4s ease-in-out infinite;
+}
+
+@keyframes ozaas-variant-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.84);
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(0, -8px, 0) scale(1.07);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(0, 3px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ozaas-variant-enter {
+  animation: ozaas-variant-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ozaas-flash-bloom {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+.ozaas-flash-bloom {
+  animation: ozaas-flash-bloom 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ozaas-flash-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-125%, 0, 0) skewX(-12deg);
+  }
+  40% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(260%, 0, 0) skewX(-12deg);
+  }
+}
+
+.ozaas-flash-sweep {
+  animation: ozaas-flash-sweep 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ozaas-drop-splash {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+.ozaas-drop-splash {
+  animation: ozaas-drop-splash 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ozaas-swatch-pop {
+  0% {
+    transform: scale(0.85);
+  }
+  38% {
+    transform: scale(1.32);
+  }
+  68% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1.08);
+  }
+}
+
+.ozaas-swatch-pop {
+  animation: ozaas-swatch-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ozaas-btn-bounce {
+  0% {
+    transform: translate3d(0, 2px, 0) scale(0.9);
+  }
+  45% {
+    transform: translate3d(0, -3px, 0) scale(1.06);
+  }
+  75% {
+    transform: translate3d(0, 1px, 0) scale(0.98);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ozaas-btn-bounce {
+  animation: ozaas-btn-bounce 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ozaas-label-fade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ozaas-label-fade {
+  animation: ozaas-label-fade 0.16s ease-out both;
+}
+
+/* Bidirectional slow staggered scroll-reveal for product item cards */
+.ozaas-card-reveal {
+  opacity: 0;
+  transform: translate3d(0, 38px, 0) scale(0.97);
+  transition-property: opacity, transform;
+  transition-duration: 0.4s, 0.45s;
+  transition-timing-function: ease-out, ease-out;
+  transition-delay: 0ms;
+  will-change: opacity, transform;
+}
+
+.ozaas-card-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-duration: 0.95s, 1.05s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--ozaas-reveal-delay, 0ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+  .ozaas-hero-drift,
+  .ozaas-float-up,
+  .ozaas-arrow-nudge,
+  .ozaas-variant-enter,
+  .ozaas-flash-bloom,
+  .ozaas-flash-sweep,
+  .ozaas-drop-splash,
+  .ozaas-swatch-pop,
+  .ozaas-btn-bounce,
+  .ozaas-label-fade,
+  .ozaas-pressed {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ozaas-card-reveal,
+  .ozaas-card-reveal.is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
 }
+
+@layer base {
+  button,
+  [role="button"],
+  a[href],
+  select,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+}
+
+/* Universal tactile press feedback for desktop & mobile controls */
+button:not(:disabled):not(.no-tactile),
+[role="button"]:not([aria-disabled="true"]):not(.no-tactile),
+summary,
+a.ozaas-tactile,
+a.rounded-xl,
+a.rounded-full,
+a.rounded-lg {
+  transition-property: scale, translate, box-shadow, filter, background-color, border-color, color, opacity;
+  transition-duration: 140ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+button:not(:disabled):not(.no-tactile):active,
+[role="button"]:not([aria-disabled="true"]):not(.no-tactile):active,
+summary:active,
+a.ozaas-tactile:active,
+a.rounded-xl:active,
+a.rounded-full:active,
+a.rounded-lg:active,
+.ozaas-pressed:not(:disabled) {
+  scale: 0.94;
+  translate: 0 1.5px;
+  filter: brightness(0.92);
+}
+
+.ozaas-whatsapp-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-image: url('/assets/aistudio/Whats_App_Logo_Icon_PNG_-_2000x2000_1cd41e55.png');
+  mask-image: url('/assets/aistudio/Whats_App_Logo_Icon_PNG_-_2000x2000_1cd41e55.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #ozaas-printable-invoice,
+  #ozaas-printable-invoice * {
+    visibility: visible;
+  }
+  #ozaas-printable-invoice {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #112425 !important;
+    padding: 16px !important;
+  }
+}
+

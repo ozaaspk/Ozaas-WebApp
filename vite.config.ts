@@ -46,10 +46,43 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,woff,woff2}'],
-          globIgnores: ['**/*.mp4', '**/Screenshot_*', '**/image_*'],
+          maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
+          globPatterns: [
+            '**/*.{js,css,html,ico,svg,woff,woff2}',
+            'pwa-*.png',
+            'apple-touch-icon.png',
+          ],
+          globIgnores: [
+            '**/assets/aistudio/**',
+            '**/assets/thermex/**',
+            '**/assets/ozaas*',
+            '**/*.mp4',
+            '**/*.pdf',
+            '**/Screenshot_*',
+            '**/image_*',
+          ],
+          navigateFallbackDenylist: [
+            /^\/ads\.txt$/,
+            /^\/robots\.txt$/,
+            /^\/sitemap\.xml$/,
+            /^\/meta-catalog\.csv$/,
+            /^\/api\//,
+          ],
           runtimeCaching: [
+            {
+              urlPattern: /^\/assets\/(?:thermex|ozaas)/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'ozaas-product-media-v1',
+                expiration: {
+                  maxEntries: 180,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -113,6 +146,9 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
+              return 'vendor-react';
+            }
             if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
               return 'vendor-firebase';
             }

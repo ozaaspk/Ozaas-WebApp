@@ -5,17 +5,14 @@ import {
   Banknote,
   ChevronLeft,
   ChevronRight,
-  MessageCircle,
   ShieldCheck,
   Truck,
 } from 'lucide-react';
-import heroKitchenImg from '../assets/images/hero_ozaas_kitchen_1796303145816.jpg';
-import heroFlaskImg from '../assets/images/flask_brushed_silver_1796303147024.jpg';
-import heroWoodImg from '../assets/images/wooden_spoon_set_1796303146982.jpg';
-import heroCutleryImg from '../assets/images/cutlery_boxed_set_1796303147706.jpg';
 import { ProductCategory } from '../types/store';
 import { trackClick, trackHeroSlideImpression } from '../utils/analytics';
 import { buildWhatsAppUrl } from '../utils/formatters';
+import { preloadImage } from '../utils/imagePreload';
+import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface HeroSectionProps {
   onExploreCatalog: () => void;
@@ -33,59 +30,56 @@ interface HeroSlide {
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    id: 'slide-kitchen',
-    image: heroKitchenImg,
-    kicker: 'OZAAS · Ideas Life · Pakistan & Worldwide',
-    headline: 'Thoughtful Kitchenware & Thermal Craft for Everyday Living',
+    id: 'slide-coolers',
+    image: '/assets/thermex/hero_wide_coolers_v2.jpg',
+    kicker: 'TC001 (11 Ltr) & TC002 (9 Ltr) · 24H Cold Retention',
+    headline: 'Thermex™ Stainless, Copper & Mirror Water Coolers',
     subtext:
-      '24-hour vacuum thermal flasks, seasoned natural wood utensils, and heavy-gauge cutlery delivered across Pakistan & worldwide.',
-    category: 'Vacuum Flasks',
+      'Heavy-duty insulated coolers in Series SS, CS, SSPS, SSPG & SSPD finishes with precision taps and tripod bases.',
+    category: 'Water Coolers',
+  },
+  {
+    id: 'slide-hotpots',
+    image: '/assets/thermex/hero_wide_hotpots.jpg',
+    kicker: 'THP002 & THP001 · Small, Medium, Large & 3-Pcs Sets',
+    headline: 'Insulated Casserole Hotpots for Piping-Hot Meals',
+    subtext:
+      'Lock in rotis, biryani, and curries with brushed steel, copper, mirror chrome, gold, and maple-leaf thermal casseroles.',
+    category: 'Insulated Hotpots',
   },
   {
     id: 'slide-flasks',
-    image: heroFlaskImg,
-    kicker: 'Thermal Collection · 24h Retention',
-    headline: 'Insulated Vacuum Flasks Built for Pakistani Chai & Kahwa',
+    image: '/assets/thermex/hero_wide_flasks_v2.jpg',
+    kicker: 'OZAAS · Official Thermex™ Store · Pakistan & Worldwide',
+    headline: 'Thermex™ Insulated Vacuum Flasks Built for Every Table',
     subtext:
-      'Glass-refill & stainless thermal jugs with precision pour spouts and elegant floral finishes.',
+      'Complete 2026 Thermex lineup across Series MS, SS, CS, SSD, SSPG, Gold, IMH & Ibex — every model T1 to T9 available in all finishes.',
     category: 'Vacuum Flasks',
   },
   {
-    id: 'slide-wood',
-    image: heroWoodImg,
-    kicker: 'Natural Woodwork · Non-Stick Safe',
-    headline: 'Handcrafted Wooden Spoons, Doi Ladles & Rolling Pins',
+    id: 'slide-giftsets',
+    image: '/assets/thermex/hero_wide_giftsets.jpg',
+    kicker: 'TGS002 Vol:2 & TGS001 Vol:1 · 4-Piece & 5-Piece Sets',
+    headline: 'Thermex™ Bridal & Family Matched Dining Giftsets',
     subtext:
-      'Smoothly finished seasoned hardwood utensils engineered to protect granite, ceramic, and non-stick pans.',
-    category: 'Wooden Kitchenware',
-  },
-  {
-    id: 'slide-cutlery',
-    image: heroCutleryImg,
-    kicker: 'Mirror-Finish 18/10 Stainless Steel',
-    headline: 'Heavy-Gauge Table Spoons, Forks & Serving Cutlery Sets',
-    subtext:
-      'Heirloom-grade mirror polish balanced in hand for family dining and formal hospitality.',
-    category: 'Stainless Steel Cutlery',
+      'Complete 9 Ltr and 11 Ltr Cooler + 3 Hotpots (+ 1 Ltr Thermos) gift boxes delivered with Cash on Delivery nationwide & worldwide.',
+    category: 'Giftsets',
   },
 ];
 
-const slideVariants = {
+const heroSlideMotionVariants = {
   enter: (dir: number) => ({
-    x: dir >= 0 ? '100%' : '-100%',
-    opacity: 0.92,
-    zIndex: 2,
+    opacity: 0,
+    x: dir >= 0 ? 18 : -18,
   }),
   center: {
-    x: '0%',
     opacity: 1,
-    zIndex: 2,
+    x: 0,
   },
-  exit: {
-    x: '0%',
-    opacity: 1,
-    zIndex: 1,
-  },
+  exit: (dir: number) => ({
+    opacity: 0,
+    x: dir >= 0 ? -18 : 18,
+  }),
 };
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
@@ -93,29 +87,23 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onSelectCategory,
 }) => {
   const prefersReducedMotion = useReducedMotion();
-  const [{ index: activeIndex, direction }, setSlideState] = useState<{
-    index: number;
-    direction: 1 | -1;
-  }>({ index: 0, direction: 1 });
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [direction, setDirection] = useState<number>(1);
   const [isPaused, setIsPaused] = useState(false);
 
-  // Preload all hero images on mount so sliding has zero blank/white flash
+  // Slide 1 is preloaded in <head>; warm & decode slides 2-4 immediately
   useEffect(() => {
-    HERO_SLIDES.forEach((slide) => {
-      const img = new Image();
-      img.src = slide.image;
+    HERO_SLIDES.slice(1).forEach((slide) => {
+      void preloadImage(slide.image, true);
     });
   }, []);
 
-  // Auto-slide with simultaneous continuous zoom-in & edge-to-edge slide
   useEffect(() => {
     if (isPaused || prefersReducedMotion) return;
     const timer = window.setInterval(() => {
-      setSlideState((prev) => ({
-        index: (prev.index + 1) % HERO_SLIDES.length,
-        direction: 1,
-      }));
-    }, 3000);
+      setDirection(1);
+      setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 4200);
     return () => window.clearInterval(timer);
   }, [isPaused, prefersReducedMotion]);
 
@@ -126,97 +114,103 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   }, [currentSlide.id, currentSlide.headline]);
 
   const goPrev = () => {
-    setSlideState((prev) => ({
-      index: (prev.index - 1 + HERO_SLIDES.length) % HERO_SLIDES.length,
-      direction: -1,
-    }));
+    setDirection(-1);
+    setActiveIndex(
+      (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length
+    );
   };
 
   const goNext = () => {
-    setSlideState((prev) => ({
-      index: (prev.index + 1) % HERO_SLIDES.length,
-      direction: 1,
-    }));
+    setDirection(1);
+    setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
   };
 
   const goToIndex = (idx: number) => {
-    setSlideState((prev) => ({
-      index: idx,
-      direction: idx >= prev.index ? 1 : -1,
-    }));
+    if (idx === activeIndex) return;
+    setDirection(idx > activeIndex ? 1 : -1);
+    setActiveIndex(idx);
   };
 
   return (
     <section
-      aria-label="Featured Kitchen Collection"
+      aria-label="Featured Thermex Collection"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="relative overflow-hidden border-b border-gray-200/80 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B]"
+      className="relative overflow-hidden border-b border-gray-200/80 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#071A1B] transition-colors duration-200"
     >
-      {/* Full-Width Hero Slider (previous slide stays anchored underneath so zero dark/white gap ever appears) */}
-      <div className="relative min-h-[340px] sm:h-[450px] lg:h-[520px] w-full overflow-hidden bg-[#FAF9F6] dark:bg-[#071A1B]">
-        <AnimatePresence initial={false} custom={direction}>
+      {/* Full-Width Widescreen Hero Stage — 1920:720 Aspect-Matched Height + Zero Bottom/Top Product Cropping */}
+      <div className="relative min-h-[380px] sm:h-[440px] md:h-[clamp(440px,38.5vw,650px)] w-full overflow-hidden bg-[#FAF9F6] dark:bg-[#071A1B]">
+        <AnimatePresence initial={false} custom={direction} mode="sync">
           <motion.div
             key={currentSlide.id}
             custom={direction}
-            variants={slideVariants}
-            initial="enter"
+            variants={prefersReducedMotion ? undefined : heroSlideMotionVariants}
+            initial={prefersReducedMotion ? { opacity: 1, x: 0 } : 'enter'}
             animate="center"
-            exit="exit"
+            exit={prefersReducedMotion ? { opacity: 0, x: 0 } : 'exit'}
             transition={{
-              x: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
-              opacity: { duration: 0.25 },
+              duration: prefersReducedMotion ? 0 : 1.0,
+              ease: [0.22, 1, 0.36, 1],
             }}
-            className="absolute inset-0 will-change-transform"
+            className="absolute inset-y-0 -inset-x-8 z-1 will-change-transform"
           >
-            <motion.img
-              key={`zoom-${currentSlide.id}`}
-              src={currentSlide.image}
-              alt={currentSlide.headline}
-              referrerPolicy="no-referrer"
-              decoding="async"
-              fetchPriority={activeIndex === 0 ? 'high' : 'auto'}
-              initial={prefersReducedMotion ? { scale: 1 } : { scale: 1 }}
-              animate={prefersReducedMotion ? { scale: 1 } : { scale: 1.08 }}
-              transition={{ duration: 3.0, ease: 'easeOut' }}
-              className="h-full w-full object-cover brightness-[1.03] dark:brightness-95 will-change-transform"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#FAF9F6]/94 via-[#FAF9F6]/70 to-transparent dark:from-[#071A1B]/90 dark:via-[#071A1B]/60 dark:to-[#071A1B]/25" />
+            <div className="h-full w-full ozaas-hero-drift">
+              <img
+                src={currentSlide.image}
+                alt={currentSlide.headline}
+                referrerPolicy="no-referrer"
+                decoding="async"
+                fetchPriority={activeIndex === 0 ? 'high' : 'auto'}
+                className="block h-full w-full object-cover object-[78%_bottom] sm:object-[68%_bottom] md:object-bottom select-none"
+              />
+            </div>
           </motion.div>
         </AnimatePresence>
 
-        {/* Overlay Editorial Copy & Single Synchronized Slide Actions */}
-        <div className="relative z-10 mx-auto flex min-h-[340px] sm:h-full max-w-7xl flex-col justify-center px-4 pt-5 pb-14 sm:py-0 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <motion.div
-              key={currentSlide.id}
-              initial={{ opacity: 0.4, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#C2410C] dark:text-[#F59E0B]">
-                {currentSlide.kicker}
-              </p>
-              <h1
-                className="font-display mt-2 text-2xl font-bold leading-[1.14] tracking-tight text-[#112425] dark:text-white sm:text-4xl lg:text-5xl"
-                style={{ textWrap: 'balance' }}
-              >
-                {currentSlide.headline}
-              </h1>
-              <p className="mt-2.5 max-w-xl text-xs sm:text-base leading-relaxed text-[#112425]/85 dark:text-white/85 line-clamp-2 sm:line-clamp-none font-medium dark:font-normal">
-                {currentSlide.subtext}
-              </p>
+        {/* Directional Contrast Scrim — Keeps left typography crisp without dimming right-side products */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-[#FAF9F6]/95 via-[#FAF9F6]/75 via-45% to-transparent dark:from-[#071A1B]/95 dark:via-[#071A1B]/78 dark:via-48% dark:to-[#071A1B]/10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#FAF9F6]/70 via-transparent to-transparent dark:from-[#071A1B]/75 sm:hidden"
+        />
 
-                <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
+        {/* Editorial Copy & Controls Overlay */}
+        <div className="relative z-10 mx-auto flex min-h-[380px] sm:h-full max-w-7xl flex-col justify-center px-4 pt-6 pb-16 sm:py-0 sm:px-6 lg:px-8">
+          <div className="max-w-[85%] sm:max-w-lg lg:max-w-xl">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={currentSlide.id}
+                initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.18em] sm:tracking-[0.2em] text-[#C2410C] dark:text-[#F59E0B]">
+                  {currentSlide.kicker}
+                </p>
+                <h1
+                  className="font-display mt-2 text-2xl font-bold leading-[1.12] tracking-tight text-[#112425] dark:text-white sm:text-4xl lg:text-[46px]"
+                  style={{ textWrap: 'balance' }}
+                >
+                  {currentSlide.headline}
+                </h1>
+                <p className="mt-2.5 sm:mt-3.5 max-w-lg text-[11.5px] sm:text-base leading-relaxed text-[#112425]/85 dark:text-white/85 font-medium dark:font-normal">
+                  {currentSlide.subtext}
+                </p>
+
+                <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => {
-                      trackClick('hero_cta', { label: 'Shop Kitchen Collection' });
+                      trackClick('hero_cta', { label: 'Shop Thermex Collection' });
                       onExploreCatalog();
                     }}
-                    className="min-h-[42px] sm:min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-terracotta-cta px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition hover:brightness-105 active:scale-[0.98] whitespace-nowrap"
+                    className="min-h-[40px] sm:min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-terracotta-cta px-4 sm:px-6 py-2 text-xs sm:text-sm font-semibold text-white shadow-md transition hover:brightness-105 active:scale-[0.98] whitespace-nowrap"
                   >
-                    <span>Shop Kitchen Collection</span>
+                    <span>Shop Thermex Collection</span>
                     <ArrowRight className="h-4 w-4 shrink-0" />
                   </button>
 
@@ -226,77 +220,82 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       trackClick('hero_category', { label: currentSlide.category });
                       onSelectCategory(currentSlide.category);
                     }}
-                    className="min-h-[42px] sm:min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[#0F3D3E]/25 dark:border-white/30 bg-white/85 dark:bg-white/12 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F3D3E] dark:text-white backdrop-blur-sm transition hover:bg-white dark:hover:bg-white/20 whitespace-nowrap shadow-xs"
+                    className="min-h-[40px] sm:min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[#0F3D3E]/25 dark:border-white/25 bg-white/90 dark:bg-[#0D2728]/90 backdrop-blur-sm px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-[#0F3D3E] dark:text-white transition hover:border-[#0F3D3E]/50 dark:hover:bg-white/15 whitespace-nowrap shadow-xs"
                   >
                     {currentSlide.category}
                   </button>
 
                   <a
                     href={buildWhatsAppUrl(
-                      'Assalam-o-Alaikum OZAAS! I would like to explore your kitchenware collection.'
+                      'Assalam-o-Alaikum OZAAS! I would like to explore your Thermex collection.'
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => trackClick('whatsapp', { label: 'Hero WhatsApp' })}
-                    className="hidden sm:inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#15803D]/25 dark:border-white/25 bg-[#15803D] dark:bg-[#15803D]/85 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:brightness-110 whitespace-nowrap shadow-xs"
+                    className="hidden sm:inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#15803D]/25 dark:border-white/20 bg-[#15803D] px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 whitespace-nowrap shadow-xs"
                   >
-                    <MessageCircle className="h-4 w-4 shrink-0" />
+                    <WhatsAppIcon className="h-4 w-4" />
                     <span>WhatsApp</span>
                   </a>
                 </div>
               </motion.div>
-          </div>
-        </div>
-
-        {/* Slide Arrows & Progress Bars */}
-        <div className="absolute inset-x-0 bottom-3.5 sm:bottom-4 z-10 mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2" role="tablist" aria-label="Hero slides">
-            {HERO_SLIDES.map((slide, idx) => {
-              const active = idx === activeIndex;
-              return (
-                <button
-                  key={slide.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  aria-label={`Go to slide ${idx + 1}`}
-                  onClick={() => goToIndex(idx)}
-                  className="py-2 focus:outline-none"
-                >
-                  <span
-                    className={`block h-1.5 rounded-full transition-all duration-300 ${
-                      active
-                        ? 'w-8 bg-[#E05A36] dark:bg-[#F59E0B]'
-                        : 'w-3 bg-[#0F3D3E]/25 hover:bg-[#0F3D3E]/50 dark:bg-white/45 dark:hover:bg-white/75'
-                    }`}
-                  />
-                </button>
-              );
-            })}
+            </AnimatePresence>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label="Previous hero slide"
-              className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-gray-200/90 dark:border-white/25 bg-white/85 dark:bg-black/35 text-[#112425] dark:text-white backdrop-blur-sm shadow-xs transition hover:bg-white dark:hover:bg-black/55 active:scale-95"
+          {/* Bottom-Left Slide Indicators & Bottom-Right Prev/Next Arrows */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-3.5 sm:bottom-5 z-20 mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+            <div
+              className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/75 dark:bg-[#071A1B]/65 backdrop-blur-md px-3 py-1.5 border border-black/5 dark:border-white/10"
+              role="tablist"
+              aria-label="Hero slides"
             >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label="Next hero slide"
-              className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-gray-200/90 dark:border-white/25 bg-white/85 dark:bg-black/35 text-[#112425] dark:text-white backdrop-blur-sm shadow-xs transition hover:bg-white dark:hover:bg-black/55 active:scale-95"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+              {HERO_SLIDES.map((slide, idx) => {
+                const active = idx === activeIndex;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={`Go to slide ${idx + 1}`}
+                    onClick={() => goToIndex(idx)}
+                    className="py-1 focus:outline-none"
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-all duration-300 ${
+                        active
+                          ? 'w-7 bg-[#E05A36] dark:bg-[#F59E0B]'
+                          : 'w-2.5 bg-[#0F3D3E]/30 hover:bg-[#0F3D3E]/60 dark:bg-white/40 dark:hover:bg-white/75'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pointer-events-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Previous hero slide"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-black/10 dark:border-white/20 bg-white/85 dark:bg-[#071A1B]/75 backdrop-blur-md text-[#112425] dark:text-white shadow-sm transition hover:bg-white dark:hover:bg-[#0F3D3E] active:scale-95"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Next hero slide"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-black/10 dark:border-white/20 bg-white/85 dark:bg-[#071A1B]/75 backdrop-blur-md text-[#112425] dark:text-white shadow-sm transition hover:bg-white dark:hover:bg-[#0F3D3E] active:scale-95"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Karachi Trust Strip below Hero */}
+      {/* Delivery Trust Strip below Hero */}
       <div id="karachi-cod" className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
         <div className="grid grid-cols-1 divide-y divide-gray-200 dark:divide-white/10 rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0D2728] sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
           <div className="flex items-center gap-3 px-4 py-3 sm:px-5 sm:py-4">
@@ -307,7 +306,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <p className="text-xs sm:text-sm font-semibold text-[#112425] dark:text-[#FAF9F6]">
                 All-Pakistan &amp; Worldwide Delivery
               </p>
-              <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#FAF9F6]/65 truncate">
+              <p className="text-[11px] sm:text-xs leading-snug text-gray-500 dark:text-[#FAF9F6]/65">
                 Dispatched daily from our Sector 7D/1 North Karachi hub
               </p>
             </div>
@@ -321,7 +320,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <p className="text-xs sm:text-sm font-semibold text-[#112425] dark:text-[#FAF9F6]">
                 Cash on Delivery &amp; Global Shipping
               </p>
-              <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#FAF9F6]/65 truncate">
+              <p className="text-[11px] sm:text-xs leading-snug text-gray-500 dark:text-[#FAF9F6]/65">
                 Nationwide COD across Pakistan · Worldwide express parcels
               </p>
             </div>
@@ -333,9 +332,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
             <div className="min-w-0">
               <p className="text-xs sm:text-sm font-semibold text-[#112425] dark:text-[#FAF9F6]">
-                100% Original Products
+                100% Original Thermex™ Products
               </p>
-              <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#FAF9F6]/65 truncate">
+              <p className="text-[11px] sm:text-xs leading-snug text-gray-500 dark:text-[#FAF9F6]/65">
                 Inspected &amp; securely packed before dispatch
               </p>
             </div>
