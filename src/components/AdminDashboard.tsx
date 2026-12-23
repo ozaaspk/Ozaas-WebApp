@@ -1276,10 +1276,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     if (formState.id) {
       updateProduct(formState.id, payload);
-      setSaveToast('Product updated live on storefront');
+      setSaveToast('Product updated live on store');
     } else {
       addProduct(payload);
-      setSaveToast('New product added to storefront');
+      setSaveToast('New product added to store');
     }
 
     setIsModalOpen(false);
@@ -1671,7 +1671,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </p>
               <p className="mt-1 text-sm text-gray-500 dark:text-[#FAF9F6]/65">
                 Cash on Delivery and worldwide shipping orders placed from the
-                storefront appear here automatically.
+                store appear here automatically.
               </p>
             </div>
           ) : (
@@ -1781,7 +1781,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0D2728] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-display text-lg font-bold text-[#112425] dark:text-[#FAF9F6]">
-                Storefront Traffic &amp; Engagement Report
+                Store Traffic &amp; Engagement Report
               </h2>
               <p className="text-xs text-gray-500 dark:text-[#FAF9F6]/65">
                 Live visits, page views, product impressions, clicks, CTR, and customer conversion tracking.
@@ -2261,7 +2261,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onChange={(e) => setMetaUtmProductId(e.target.value)}
                     className="sm:col-span-2 min-h-[36px] rounded-lg border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-2.5 text-[11px] text-[#112425] dark:text-[#FAF9F6]"
                   >
-                    <option value="store">Entire Storefront (Home Page)</option>
+                    <option value="store">Entire Store (Home Page)</option>
                     {products.slice(0, 60).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.title} ({formatPkr(p.pricePkr)})
@@ -2458,7 +2458,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {!analyticsReport || analyticsReport.daily.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-gray-200 dark:border-white/15 py-10 text-center text-xs text-gray-500 dark:text-[#FAF9F6]/60">
-                  No storefront visitor events recorded in this timeframe yet. Browse the store to generate live visits, views, impressions, and clicks.
+                  No store visitor events recorded in this timeframe yet. Browse the store to generate live visits, views, impressions, and clicks.
                 </div>
               ) : (
                 <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
@@ -2768,12 +2768,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0D2728] p-5">
                 <h3 className="font-display text-sm font-bold text-[#112425] dark:text-[#FAF9F6] mb-3">
-                  Recent Storefront Activity
+                  Recent Store Activity
                 </h3>
                 {!analyticsReport ||
                 analyticsReport.recentActivity.length === 0 ? (
                   <p className="text-xs text-gray-500 dark:text-[#FAF9F6]/60">
-                    Waiting for storefront activity...
+                    Waiting for store activity...
                   </p>
                 ) : (
                   <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1 text-xs">

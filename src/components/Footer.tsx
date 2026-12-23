@@ -31,7 +31,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <div className="md:col-span-4 space-y-4">
             <BrandLogo variant="full" />
             <p className="max-w-sm text-sm leading-relaxed text-gray-600 dark:text-[#FAF9F6]/80">
-              Official OZAAS Thermex™ storefront offering insulated vacuum flasks,
+              Official OZAAS Thermex™ store offering insulated vacuum flasks,
               water coolers, casserole hotpots, and matching wedding &amp; family
               giftsets — shipping across Pakistan &amp; worldwide.
             </p>
@@ -85,127 +85,134 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </ul>
           </div>
 
-          <div className="md:col-span-2 space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-[#E05A36] dark:text-[#F59E0B]">
-              Quick Links
-            </h3>
-            <ul className="space-y-2 text-sm text-gray-700 dark:text-[#FAF9F6]/85">
-              <li>
-                <a
-                  href="/#catalog"
-                  onClick={(e) => handleLinkClick(e, 'store', 'catalog')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  All Thermex Products
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/#collections"
-                  onClick={(e) => handleLinkClick(e, 'store', 'collections')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  Thermex Departments
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/track-order"
-                  onClick={(e) => handleLinkClick(e, 'track')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  Track Your Order
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/shipping-policy"
-                  onClick={(e) => handleLinkClick(e, 'shipping')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  Shipping &amp; Returns
-                </a>
-              </li>
-            </ul>
-          </div>
+          <div className="grid grid-cols-2 gap-6 md:contents">
+            <div className="md:col-span-2 space-y-3">
+              <h3 className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#E05A36] dark:text-[#F59E0B]">
+                Quick Links
+              </h3>
+              <ul className="space-y-2 text-[13px] sm:text-sm text-gray-700 dark:text-[#FAF9F6]/85">
+                <li>
+                  <a
+                    href="/#catalog"
+                    onClick={(e) => handleLinkClick(e, 'store', 'catalog')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    All Thermex Products
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/#collections"
+                    onClick={(e) => handleLinkClick(e, 'store', 'collections')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    Thermex Departments
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/track-order"
+                    onClick={(e) => handleLinkClick(e, 'track')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    Track Your Order
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/shipping-policy"
+                    onClick={(e) => handleLinkClick(e, 'shipping')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    Shipping &amp; Returns
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/data-deletion"
+                    onClick={(e) => handleLinkClick(e, 'data-deletion')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    Data &amp; Account Deletion
+                  </a>
+                </li>
+              </ul>
+            </div>
 
-          <div className="md:col-span-3 space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-[#E05A36] dark:text-[#F59E0B]">
-              Legal &amp; Information
-            </h3>
-            <ul className="space-y-2 text-sm text-gray-700 dark:text-[#FAF9F6]/85">
-              <li>
-                <a
-                  href="/about"
-                  onClick={(e) => handleLinkClick(e, 'about')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  About Us
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/contact"
-                  onClick={(e) => handleLinkClick(e, 'contact')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  Contact &amp; Support
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/privacy-policy"
-                  onClick={(e) => handleLinkClick(e, 'privacy')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/terms"
-                  onClick={(e) => handleLinkClick(e, 'terms')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  Terms of Service
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/data-deletion"
-                  onClick={(e) => handleLinkClick(e, 'data-deletion')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  Data &amp; Account Deletion
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/disclaimer"
-                  onClick={(e) => handleLinkClick(e, 'disclaimer')}
-                  className="hover:text-[#0F3D3E] dark:hover:text-white transition"
-                >
-                  Disclaimer
-                </a>
-              </li>
-            </ul>
+            <div className="md:col-span-3 space-y-3">
+              <h3 className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#E05A36] dark:text-[#F59E0B]">
+                Legal &amp; Information
+              </h3>
+              <ul className="space-y-2 text-[13px] sm:text-sm text-gray-700 dark:text-[#FAF9F6]/85">
+                <li>
+                  <a
+                    href="/about"
+                    onClick={(e) => handleLinkClick(e, 'about')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    About Us
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/contact"
+                    onClick={(e) => handleLinkClick(e, 'contact')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    Contact &amp; Support
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/privacy-policy"
+                    onClick={(e) => handleLinkClick(e, 'privacy')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/terms"
+                    onClick={(e) => handleLinkClick(e, 'terms')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    Terms of Service
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/disclaimer"
+                    onClick={(e) => handleLinkClick(e, 'disclaimer')}
+                    className="hover:text-[#0F3D3E] dark:hover:text-white transition"
+                  >
+                    Disclaimer
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-gray-200 dark:border-white/15 pt-6 text-xs text-gray-500 dark:text-[#FAF9F6]/65 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <p>
+        <div className="mt-10 flex flex-col items-center text-center gap-2.5 border-t border-gray-200 dark:border-white/15 pt-6 text-xs text-gray-500 dark:text-[#FAF9F6]/65 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:text-left">
+          <div className="space-y-1 sm:space-y-1">
+            <p className="text-[10px] min-[370px]:text-[11px] sm:text-xs leading-relaxed whitespace-nowrap sm:whitespace-normal">
               © <AnimatedNumber value={new Date().getFullYear()} useGrouping={false} durationMs={1800} />{' '}
-              OZAAS (ozaaspk.com · ozaas.netlify.app) · Ideas Life. All rights reserved.
+              OZAAS · ozaaspk.com · Ideas Life.
+              <br className="sm:hidden" />
+              <span className="hidden sm:inline"> </span>
+              All rights reserved.
+              <span className="sm:hidden"> Pakistan &amp; Worldwide Delivery</span>
             </p>
-            <p className="text-[11px] text-gray-500/90 dark:text-[#FAF9F6]/55">
-              Pakistan &amp; Worldwide Delivery · All-Pakistan COD ·{' '}
+            <p className="text-[10px] min-[370px]:text-[11px] text-gray-500/90 dark:text-[#FAF9F6]/55 whitespace-nowrap sm:whitespace-normal">
+              <span className="hidden sm:inline">Pakistan &amp; Worldwide Delivery · </span>
+              All-Pakistan COD ·{' '}
               <AnimatedNumber value={100} suffix="%" durationMs={1650} /> Original Products
             </p>
           </div>
           <nav
             aria-label="Footer legal links"
-            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-medium"
+            className="flex flex-nowrap sm:flex-wrap items-center justify-center sm:justify-end gap-x-1.5 min-[380px]:gap-x-2 sm:gap-x-3 text-[9.5px] min-[370px]:text-[10.5px] sm:text-[11px] font-medium whitespace-nowrap pt-0.5 sm:pt-0"
           >
             <a
               href="/privacy-policy"

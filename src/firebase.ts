@@ -15,10 +15,7 @@ export const db = (() => {
     return initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
-        experimentalLongPollingOptions: {
-          timeoutSeconds: 20,
-        },
+        experimentalAutoDetectLongPolling: true,
         ignoreUndefinedProperties: true,
       },
       firebaseConfig.firestoreDatabaseId
@@ -84,8 +81,65 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+async function checkFirestoreConfigReachable(): Promise<
+  'valid' | 'invalid-config' | 'unreachable'
+> {
+  if (
+    !firebaseConfig.projectId ||
+    !firebaseConfig.firestoreDatabaseId ||
+    !firebaseConfig.apiKey
+  ) {
+    return 'invalid-config';
+  }
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 5000);
+  try {
+    const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      firebaseConfig.projectId
+    )}/databases/${encodeURIComponent(
+      firebaseConfig.firestoreDatabaseId
+    )}/documents:runQuery?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'catalog' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'visibility' },
+              op: 'EQUAL',
+              value: { stringValue: 'storefront' },
+            },
+          },
+          limit: 1,
+        },
+      }),
+      signal: controller.signal,
+    });
+
+    if (response.status === 400 || response.status === 404) {
+      return 'invalid-config';
+    }
+    if (response.ok || response.status === 403) {
+      return 'valid';
+    }
+    return 'unreachable';
+  } catch {
+    return 'unreachable';
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 async function testConnection(retried = false): Promise<void> {
-  if (!firebaseConfig.projectId || !firebaseConfig.firestoreDatabaseId) {
+  if (
+    !firebaseConfig.projectId ||
+    !firebaseConfig.firestoreDatabaseId ||
+    !firebaseConfig.apiKey
+  ) {
     console.error('Please check your Firebase configuration.');
     return;
   }
@@ -104,14 +158,20 @@ async function testConnection(retried = false): Promise<void> {
       if (!retried && typeof window !== 'undefined') {
         window.setTimeout(() => {
           void testConnection(true);
-        }, 2500);
+        }, 3000);
         return;
       }
-      console.error('Please check your Firebase configuration.');
+
+      const configState = await checkFirestoreConfigReachable();
+      if (configState === 'invalid-config') {
+        console.error('Please check your Firebase configuration.');
+      }
     }
   }
 }
 
 if (typeof window !== 'undefined') {
-  void testConnection();
+  window.setTimeout(() => {
+    void testConnection();
+  }, 1500);
 }

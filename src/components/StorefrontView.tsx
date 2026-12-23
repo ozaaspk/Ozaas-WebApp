@@ -553,7 +553,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
         ref={catalogRef}
         className="scroll-mt-2 md:scroll-mt-20 mx-auto max-w-7xl px-2.5 sm:px-6 py-5 md:py-12 lg:px-8"
       >
-        {/* Official Thermex Storefront Heading + Logo */}
+        {/* Official Thermex Store Heading + Logo */}
         <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between px-0.5 sm:px-0">
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 min-w-0">
             <div className="text-[#112425] dark:text-[#FAF9F6] shrink-0">
@@ -565,7 +565,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             />
             <div className="min-w-0 flex-1 sm:flex-initial">
               <p className="text-[9px] min-[380px]:text-[9.5px] sm:text-xs font-semibold uppercase tracking-[0.04em] sm:tracking-[0.18em] text-[#E05A36] dark:text-[#F59E0B] whitespace-nowrap">
-                Official Authorized Storefront ·{' '}
+                Official Authorized Store ·{' '}
                 <AnimatedNumber value={products.length} durationMs={1650} /> Models
               </p>
               <h2 className="font-display mt-0.5 sm:mt-1 text-xl sm:text-3xl font-bold text-[#112425] dark:text-[#FAF9F6]">

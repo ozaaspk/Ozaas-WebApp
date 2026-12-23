@@ -527,7 +527,7 @@ export function buildAnalyticsReport(range: AnalyticsRange) {
       id: e.id,
       ts: e.ts,
       type: e.type,
-      detail: e.productTitle || e.target || e.path || 'Storefront',
+      detail: e.productTitle || e.target || e.path || 'Store',
       device: e.device,
       source: e.source,
     }));

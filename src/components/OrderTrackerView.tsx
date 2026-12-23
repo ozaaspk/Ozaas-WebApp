@@ -196,7 +196,7 @@ export const OrderTrackerView: React.FC<OrderTrackerViewProps> = ({
         className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-3.5 py-2 text-xs font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] shadow-xs hover:bg-gray-50 dark:hover:bg-white/10"
       >
         <ArrowLeft className="h-4 w-4" />
-        <span>Back to Storefront</span>
+        <span>Back to Store</span>
       </button>
 
       {/* Hero Lookup Card */}

@@ -123,7 +123,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
           className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#0D2728] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#0F3D3E] dark:text-[#5EEAD4] hover:border-[#0F3D3E]/40 transition"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Back to Storefront</span>
+          <span>Back to Store</span>
         </button>
       </div>
 
@@ -179,7 +179,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
                   Transparent Pricing
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-[#FAF9F6]/75">
-                  All storefront prices are clearly stated in Pakistani Rupees
+                  All store prices are clearly stated in Pakistani Rupees
                   (PKR), with exact delivery charges calculated upfront based on
                   your chosen city, neighborhood, or country before confirmation.
                 </p>
@@ -444,7 +444,7 @@ export const PolicyPagesView: React.FC<PolicyPagesViewProps> = ({
               </h2>
               <p>
                 OZAAS — Ideas Life (&quot;OZAAS&quot;, &quot;we&quot;, &quot;our&quot;) operates the official
-                Thermex™ online storefront at{' '}
+                Thermex™ online store at{' '}
                 <strong>ozaaspk.com</strong> and <strong>ozaas.netlify.app</strong>.
                 When you browse our store or place an order, we collect only the
                 details needed to fulfill and deliver your kitchenware parcel

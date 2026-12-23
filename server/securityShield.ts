@@ -258,7 +258,7 @@ export function getSecurityShieldReport() {
       {
         name: 'Brute-Force & API Flood Limiter',
         status: 'Active',
-        detail: 'Sliding-window IP throttling on admin authentication endpoints and storefront API routes.',
+        detail: 'Sliding-window IP throttling on admin authentication endpoints and store API routes.',
       },
       {
         name: 'Prototype Pollution & Header Hardening',

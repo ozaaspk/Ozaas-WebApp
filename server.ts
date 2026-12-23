@@ -1132,7 +1132,7 @@ async function startServer() {
       )
       .replace(
         /<link\s+rel="image_src"\s+href="[^"]*"\s*\/?>/i,
-        `<link rel="image_src" href="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
+        `<link rel="image_src" href="${escapeHtmlAttr(`${origin}/ozaas-share-card-v2.jpg`)}" />`
       )
       .replace(
         /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
@@ -1140,19 +1140,19 @@ async function startServer() {
       )
       .replace(
         /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-        `<meta property="og:image" content="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
+        `<meta property="og:image" content="${escapeHtmlAttr(`${origin}/ozaas-share-card-v2.jpg`)}" />`
       )
       .replace(
         /<meta\s+property="og:image:url"\s+content="[^"]*"\s*\/?>/i,
-        `<meta property="og:image:url" content="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
+        `<meta property="og:image:url" content="${escapeHtmlAttr(`${origin}/ozaas-share-card-v2.jpg`)}" />`
       )
       .replace(
         /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i,
-        `<meta property="og:image:secure_url" content="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
+        `<meta property="og:image:secure_url" content="${escapeHtmlAttr(`${origin}/ozaas-share-card-v2.jpg`)}" />`
       )
       .replace(
         /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
-        `<meta name="twitter:image" content="${escapeHtmlAttr(`${origin}/ozaas-share-card.jpg`)}" />`
+        `<meta name="twitter:image" content="${escapeHtmlAttr(`${origin}/ozaas-share-card-v2.jpg`)}" />`
       );
 
     const requestedProductId =
