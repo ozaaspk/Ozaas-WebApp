@@ -2283,7 +2283,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'High-polish Mirror Chrome Series SSPS Thermex TGS002 Giftset finished in Cream Ivory, Jet Black, or Dusty Rose trims across 4-Piece and 5-Piece sets.',
     image: '/assets/thermex/tgs2_4_ssps_white.jpg',
     colors: [
-      { name: 'Cream Ivory Chrome', hex: '#E3E5E7', modelCode: 'White', image: '/assets/thermex/tgs2_4_ssps_white.jpg' },
+      { name: 'Cream Ivory Chrome', hex: '#EAE5D8', modelCode: 'White', image: '/assets/thermex/tgs2_4_ssps_white.jpg' },
       { name: 'Jet Black Chrome', hex: '#141416', modelCode: 'Black', image: '/assets/thermex/tgs2_4_ssps_black.jpg' },
       { name: 'Dusty Rose Chrome', hex: '#D8B0A7', modelCode: 'Rose', image: '/assets/thermex/tgs2_4_ssps_rose.jpg' },
     ],

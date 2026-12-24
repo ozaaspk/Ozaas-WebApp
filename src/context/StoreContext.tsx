@@ -71,8 +71,9 @@ export interface CatalogOverrideRecord {
   updatedAt?: string;
 }
 
-const PRODUCTS_STORAGE_KEY = 'ozaas_store_products_v15';
+const PRODUCTS_STORAGE_KEY = 'ozaas_store_products_v16';
 const PREVIOUS_PRODUCTS_STORAGE_KEYS = [
+  'ozaas_store_products_v15',
   'ozaas_store_products_v14',
   'ozaas_store_products_v13',
   'ozaas_store_products_v12',
@@ -406,14 +407,8 @@ function mergeProductsWithOverrides(
       ? {
           ...seed,
           ...localMatch,
-          colors:
-            localMatch.colors && localMatch.colors.length > 0
-              ? localMatch.colors
-              : seed.colors,
-          sizes:
-            localMatch.sizes && localMatch.sizes.length > 0
-              ? localMatch.sizes
-              : seed.sizes,
+          colors: seed.colors,
+          sizes: seed.sizes,
         }
       : seed;
 
@@ -534,9 +529,8 @@ function loadMergedInitialProducts(): Product[] {
           ...saved,
           brand: saved.brand || seed.brand,
           series: saved.series || seed.series,
-          colors:
-            saved.colors && saved.colors.length > 0 ? saved.colors : seed.colors,
-          sizes: saved.sizes && saved.sizes.length > 0 ? saved.sizes : seed.sizes,
+          colors: seed.colors,
+          sizes: seed.sizes,
         });
       });
     const existingIds = new Set(mergedSaved.map((p) => p.id));

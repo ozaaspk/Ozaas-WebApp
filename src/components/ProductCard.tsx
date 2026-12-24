@@ -129,8 +129,8 @@ let scrollDirection: 'down' | 'up' = 'down';
 let scrollListenerAttached = false;
 let pendingRevealBatch: { el: HTMLElement; rectTop: number; rectLeft: number }[] = [];
 let revealFlushTimer: number | null = null;
-const REVEAL_STAGGER_MS = 160;
-const REVEAL_MAX_DELAY_MS = 960;
+const REVEAL_STAGGER_MS = 75;
+const REVEAL_MAX_DELAY_MS = 380;
 
 function ensureScrollDirectionTracker() {
   if (scrollListenerAttached || typeof window === 'undefined') return;

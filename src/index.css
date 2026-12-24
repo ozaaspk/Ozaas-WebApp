@@ -138,22 +138,22 @@
 }
 
 .ozaas-variant-enter {
-  animation: ozaas-variant-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ozaas-variant-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes ozaas-flash-bloom {
   0% {
-    opacity: 0.9;
-    transform: scale(0.72);
+    opacity: 0.72;
+    transform: scale(0.8);
   }
   100% {
     opacity: 0;
-    transform: scale(1.38);
+    transform: scale(1.25);
   }
 }
 
 .ozaas-flash-bloom {
-  animation: ozaas-flash-bloom 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ozaas-flash-bloom 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes ozaas-flash-sweep {
@@ -162,7 +162,7 @@
     transform: translate3d(-125%, 0, 0) skewX(-12deg);
   }
   40% {
-    opacity: 0.85;
+    opacity: 0.75;
   }
   100% {
     opacity: 0;
@@ -171,7 +171,7 @@
 }
 
 .ozaas-flash-sweep {
-  animation: ozaas-flash-sweep 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: ozaas-flash-sweep 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes ozaas-drop-splash {
