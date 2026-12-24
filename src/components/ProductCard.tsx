@@ -7,7 +7,7 @@ import { ProductVisual } from './ProductVisual';
 import { AnimatedNumber, AnimatedPrice } from './AnimatedNumber';
 import { trackClick, trackProductImpression } from '../utils/analytics';
 import { formatPkrNoBreak } from '../utils/formatters';
-import { preloadImages } from '../utils/imagePreload';
+import { isDarkSwatch, isLightSwatch, preloadImages } from '../utils/imagePreload';
 
 function formatMobileSizeLabel(label: string): string {
   const normalized = label.trim();
@@ -85,6 +85,40 @@ function observeCardImpression(el: Element, cb: () => void): () => void {
   return () => {
     impressionHandlers.delete(el);
     sharedImpressionObserver?.unobserve(el);
+  };
+}
+
+// Single shared near-viewport observer so mobile taps ALWAYS find sibling color images pre-cached
+const preloadHandlers = new WeakMap<Element, () => void>();
+let sharedPreloadObserver: IntersectionObserver | null = null;
+
+function observeCardPreload(el: Element, cb: () => void): () => void {
+  if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
+    cb();
+    return () => {};
+  }
+  if (!sharedPreloadObserver) {
+    sharedPreloadObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const handler = preloadHandlers.get(entry.target);
+            if (handler) {
+              preloadHandlers.delete(entry.target);
+              sharedPreloadObserver?.unobserve(entry.target);
+              handler();
+            }
+          }
+        }
+      },
+      { rootMargin: '650px 0px', threshold: 0 }
+    );
+  }
+  preloadHandlers.set(el, cb);
+  sharedPreloadObserver.observe(el);
+  return () => {
+    preloadHandlers.delete(el);
+    sharedPreloadObserver?.unobserve(el);
   };
 }
 
@@ -250,10 +284,18 @@ export const ProductCard: React.FC<ProductCardProps> = memo(
       const el = cardRef.current;
       if (!el) {
         trackProductImpression(product);
+        warmVariantImages();
         return;
       }
-      return observeCardImpression(el, () => trackProductImpression(product));
-    }, [product]);
+      const stopImpression = observeCardImpression(el, () =>
+        trackProductImpression(product)
+      );
+      const stopPreload = observeCardPreload(el, warmVariantImages);
+      return () => {
+        stopImpression();
+        stopPreload();
+      };
+    }, [product, warmVariantImages]);
 
     useEffect(() => {
       const el = revealRef.current;
@@ -370,7 +412,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(
               image={displayImage}
               title={product.title}
               fit="contain"
-              priority={index < 12}
+              priority={index < 8}
               animateTransition
             />
           </div>
@@ -534,8 +576,20 @@ export const ProductCard: React.FC<ProductCardProps> = memo(
                               }}
                               className={`relative z-10 h-3 w-3 sm:h-3.5 sm:w-3.5 rounded-full border transition-transform duration-150 active:scale-75 ${
                                 selected
-                                  ? 'border-black/45 dark:border-white/80 scale-105'
-                                  : 'border-black/20 dark:border-white/25 hover:scale-110'
+                                  ? `${
+                                      isLightSwatch(col.hex)
+                                        ? 'border-gray-500 dark:border-white/90'
+                                        : isDarkSwatch(col.hex)
+                                        ? 'border-black/80 dark:border-white/85'
+                                        : 'border-black/45 dark:border-white/80'
+                                    } scale-105`
+                                  : `${
+                                      isLightSwatch(col.hex)
+                                        ? 'border-gray-400/95 dark:border-white/50'
+                                        : isDarkSwatch(col.hex)
+                                        ? 'border-black/50 dark:border-white/50'
+                                        : 'border-black/20 dark:border-white/25'
+                                    } hover:scale-110`
                               } ${
                                 selected && dropSplashKey > 0
                                   ? 'ozaas-swatch-pop'

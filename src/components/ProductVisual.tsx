@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
-import { isImagePreloaded } from '../utils/imagePreload';
+import {
+  isImagePreloaded,
+  markImageLoaded,
+  toFastMediaUrl,
+} from '../utils/imagePreload';
 import { sanitizeMediaUrl } from '../utils/security';
 
 interface ProductVisualProps {
@@ -20,17 +24,19 @@ export const ProductVisual: React.FC<ProductVisualProps> = ({
   priority = false,
   animateTransition = true,
 }) => {
-  const safeImage = sanitizeMediaUrl(image);
+  const safeOriginal = sanitizeMediaUrl(image);
+  const fastImage = toFastMediaUrl(safeOriginal);
   const [hasError, setHasError] = useState(false);
-  const [renderedSrc, setRenderedSrc] = useState<string>(safeImage);
-  const [isLoaded, setIsLoaded] = useState(() => isImagePreloaded(safeImage));
+  const [renderedSrc, setRenderedSrc] = useState<string>(fastImage);
+  const [isLoaded, setIsLoaded] = useState(() => isImagePreloaded(fastImage));
   const [switchSeq, setSwitchSeq] = useState(0);
-  const renderedSrcRef = useRef<string>(safeImage);
+  const renderedSrcRef = useRef<string>(fastImage);
+  const triedFallbackRef = useRef<string>('');
 
   useEffect(() => {
     setHasError(false);
 
-    if (!safeImage) {
+    if (!fastImage) {
       renderedSrcRef.current = '';
       setRenderedSrc('');
       setIsLoaded(false);
@@ -38,60 +44,60 @@ export const ProductVisual: React.FC<ProductVisualProps> = ({
     }
 
     // Initial mount or identical image
-    if (!renderedSrcRef.current || renderedSrcRef.current === safeImage) {
-      renderedSrcRef.current = safeImage;
-      setRenderedSrc(safeImage);
-      setIsLoaded(isImagePreloaded(safeImage));
+    if (!renderedSrcRef.current || renderedSrcRef.current === fastImage) {
+      renderedSrcRef.current = fastImage;
+      setRenderedSrc(fastImage);
+      setIsLoaded(isImagePreloaded(fastImage));
       return;
     }
 
-    // Fast synchronous swap if already decoded in browser cache
-    if (isImagePreloaded(safeImage)) {
-      renderedSrcRef.current = safeImage;
-      setRenderedSrc(safeImage);
+    // Fast synchronous swap if already cached
+    if (isImagePreloaded(fastImage)) {
+      renderedSrcRef.current = fastImage;
+      setRenderedSrc(fastImage);
       setIsLoaded(true);
       setSwitchSeq((s) => s + 1);
       return;
     }
 
-    // Keep displaying current finish image until new finish image completes downloading/decoding,
-    // then trigger bounce-from-bottom + flash at the exact frame new pixels are ready.
+    // Load new variant finish immediately without redundant double-decode stalls
     let cancelled = false;
     const loader = new Image();
     loader.referrerPolicy = 'no-referrer';
     loader.decoding = 'async';
 
-    const commitSwap = () => {
+    const commitSwap = (url: string) => {
       if (cancelled) return;
-      renderedSrcRef.current = safeImage;
-      setRenderedSrc(safeImage);
+      markImageLoaded(url);
+      renderedSrcRef.current = url;
+      setRenderedSrc(url);
       setIsLoaded(true);
       setSwitchSeq((s) => s + 1);
     };
 
-    loader.onload = () => {
-      if (typeof loader.decode === 'function') {
-        loader.decode().then(commitSwap).catch(commitSwap);
-      } else {
-        commitSwap();
-      }
-    };
+    loader.onload = () => commitSwap(fastImage);
     loader.onerror = () => {
       if (cancelled) return;
-      renderedSrcRef.current = safeImage;
-      setRenderedSrc(safeImage);
+      if (fastImage !== safeOriginal && safeOriginal) {
+        renderedSrcRef.current = safeOriginal;
+        setRenderedSrc(safeOriginal);
+        setSwitchSeq((s) => s + 1);
+        return;
+      }
+      renderedSrcRef.current = fastImage;
+      setRenderedSrc(fastImage);
       setHasError(true);
     };
-    loader.src = safeImage;
+    loader.src = fastImage;
 
     if (loader.complete && loader.naturalWidth > 0) {
-      commitSwap();
+      commitSwap(fastImage);
     }
 
     return () => {
       cancelled = true;
     };
-  }, [safeImage]);
+  }, [fastImage, safeOriginal]);
 
   if (!renderedSrc || hasError) {
     return (
@@ -125,35 +131,52 @@ export const ProductVisual: React.FC<ProductVisualProps> = ({
       <img
         ref={(el) => {
           if (el && el.complete && el.naturalWidth > 0 && !isLoaded) {
+            markImageLoaded(renderedSrc);
             setIsLoaded(true);
           }
         }}
-        key={isVariantSwitch ? `${renderedSrc}-${switchSeq}` : 'base-visual'}
         src={renderedSrc}
         alt={title}
         referrerPolicy="no-referrer"
         loading={priority || isVariantSwitch || isLoaded ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
-        decoding={priority ? 'sync' : 'async'}
-        onLoad={() => setIsLoaded(true)}
-        onError={() => setHasError(true)}
+        decoding="async"
+        onLoad={() => {
+          markImageLoaded(renderedSrc);
+          setIsLoaded(true);
+        }}
+        onError={() => {
+          // One-shot fallback to original JPG if `.jpg.webp` fails on a legacy browser
+          if (
+            renderedSrc === fastImage &&
+            fastImage !== safeOriginal &&
+            safeOriginal &&
+            triedFallbackRef.current !== safeOriginal
+          ) {
+            triedFallbackRef.current = safeOriginal;
+            renderedSrcRef.current = safeOriginal;
+            setRenderedSrc(safeOriginal);
+            return;
+          }
+          setHasError(true);
+        }}
         className={`h-full w-full ${fitClass} ${className} ${
           isVariantSwitch ? 'ozaas-variant-enter' : ''
         }`}
       />
 
-      {/* Pure CSS GPU Camera Flash Burst + Specular Light Sweep synced with decoded finish switch */}
+      {/* Lightweight GPU flash sweep synced with swapped color finish */}
       {isVariantSwitch && (
         <>
           <div
             key={`flash-bloom-${switchSeq}`}
             aria-hidden="true"
-            className="ozaas-flash-bloom pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.95)_0%,rgba(255,247,237,0.48)_42%,transparent_75%)]"
+            className="ozaas-flash-bloom pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.88)_0%,rgba(255,247,237,0.4)_42%,transparent_75%)]"
           />
           <div
             key={`flash-sweep-${switchSeq}`}
             aria-hidden="true"
-            className="ozaas-flash-sweep pointer-events-none absolute inset-y-0 left-0 z-10 w-1/2 bg-gradient-to-r from-transparent via-white/85 to-transparent"
+            className="ozaas-flash-sweep pointer-events-none absolute inset-y-0 left-0 z-10 w-1/2 bg-gradient-to-r from-transparent via-white/75 to-transparent"
           />
         </>
       )}

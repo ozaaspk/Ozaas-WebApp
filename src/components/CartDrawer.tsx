@@ -35,6 +35,7 @@ import {
   trackWhatsAppLead,
 } from '../utils/analytics';
 import { buildWhatsAppUrl, formatPkr, formatPkrNoBreak } from '../utils/formatters';
+import { toFastMediaUrl } from '../utils/imagePreload';
 import { sanitizeUserText } from '../utils/security';
 
 const LAST_CHECKOUT_STORAGE_KEY = 'ozaas_last_checkout_v1';
@@ -746,7 +747,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       <div className="mt-2.5 flex items-center justify-between gap-2.5 rounded-xl border border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#071A1B] p-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <img
-                            src={recommendedAddon.image}
+                            src={toFastMediaUrl(recommendedAddon.image)}
                             alt={recommendedAddon.title}
                             referrerPolicy="no-referrer"
                             className="h-10 w-10 shrink-0 rounded-lg bg-[#FAF9F6] dark:bg-[#F5F2EB] object-contain p-0.5"

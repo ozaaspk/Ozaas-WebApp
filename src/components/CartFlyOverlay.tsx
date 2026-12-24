@@ -1,5 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { toFastMediaUrl } from '../utils/imagePreload';
 
 export interface FlyingItem {
   id: number;
@@ -66,7 +67,7 @@ export const CartFlyOverlay: React.FC<CartFlyOverlayProps> = ({
               className="fixed top-0 left-0 h-16 w-16 overflow-hidden rounded-2xl border-2 border-[#E05A36] bg-white shadow-2xl ring-4 ring-[#E05A36]/20"
             >
               <img
-                src={item.image}
+                src={toFastMediaUrl(item.image)}
                 alt=""
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-contain p-1.5"

@@ -315,19 +315,37 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
 
   useEffect(() => {
     if (!products.length) return;
-    // Immediately warm & decode visible first-fold images while splash screen animates
-    preloadImages(
-      products.slice(0, 16).map((p) => p.image),
-      true
-    );
-    // Warm remaining product cover images in low-concurrency background batches
+
+    const collectProductUrls = (p: Product): (string | undefined)[] => {
+      const urls: (string | undefined)[] = [p.image];
+      p.colors?.forEach((c) => urls.push(c.image));
+      p.sizes?.forEach((s) => {
+        if (s.image) urls.push(s.image);
+        if (s.colorImages) {
+          Object.values(s.colorImages).forEach((u) => urls.push(u));
+        }
+      });
+      return urls;
+    };
+
+    // Immediately warm first 12 products' cover images AND all color finishes
+    const firstFoldUrls: (string | undefined)[] = [];
+    products.slice(0, 12).forEach((p) => {
+      firstFoldUrls.push(...collectProductUrls(p));
+    });
+    preloadImages(firstFoldUrls, true);
+
+    // Warm remaining covers first, then all remaining sibling colors in background
     let cancelQueue: (() => void) | undefined;
     const timer = window.setTimeout(() => {
-      cancelQueue = preloadImagesQueued(
-        products.slice(16).map((p) => p.image),
-        6
-      );
-    }, 350);
+      const restCovers = products.slice(12).map((p) => p.image);
+      const restVariants: (string | undefined)[] = [];
+      products.slice(12).forEach((p) => {
+        restVariants.push(...collectProductUrls(p));
+      });
+      cancelQueue = preloadImagesQueued([...restCovers, ...restVariants], 10);
+    }, 120);
+
     return () => {
       window.clearTimeout(timer);
       cancelQueue?.();

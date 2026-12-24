@@ -31,7 +31,7 @@ interface HeroSlide {
 const HERO_SLIDES: HeroSlide[] = [
   {
     id: 'slide-coolers',
-    image: '/assets/thermex/hero_wide_coolers_v2.jpg',
+    image: '/assets/thermex/hero_wide_coolers_v2.jpg.webp',
     kicker: 'TC001 (11 Ltr) & TC002 (9 Ltr) · 24H Cold Retention',
     headline: 'Thermex™ Stainless, Copper & Mirror Water Coolers',
     subtext:
@@ -40,7 +40,7 @@ const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: 'slide-hotpots',
-    image: '/assets/thermex/hero_wide_hotpots.jpg',
+    image: '/assets/thermex/hero_wide_hotpots.jpg.webp',
     kicker: 'THP002 & THP001 · Small, Medium, Large & 3-Pcs Sets',
     headline: 'Insulated Casserole Hotpots for Piping-Hot Meals',
     subtext:
@@ -49,7 +49,7 @@ const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: 'slide-flasks',
-    image: '/assets/thermex/hero_wide_flasks_v2.jpg',
+    image: '/assets/thermex/hero_wide_flasks_v2.jpg.webp',
     kicker: 'OZAAS · Official Thermex™ Store · Pakistan & Worldwide',
     headline: 'Thermex™ Insulated Vacuum Flasks Built for Every Table',
     subtext:
@@ -58,7 +58,7 @@ const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: 'slide-giftsets',
-    image: '/assets/thermex/hero_wide_giftsets.jpg',
+    image: '/assets/thermex/hero_wide_giftsets.jpg.webp',
     kicker: 'TGS002 Vol:2 & TGS001 Vol:1 · 4-Piece & 5-Piece Sets',
     headline: 'Thermex™ Bridal & Family Matched Dining Giftsets',
     subtext:

@@ -25,7 +25,7 @@ import { SizeGuideModal } from './SizeGuideModal';
 import { ThermexLogo } from './ThermexLogo';
 import { trackClick, trackProductView } from '../utils/analytics';
 import { formatPkrNoBreak } from '../utils/formatters';
-import { preloadImages } from '../utils/imagePreload';
+import { isDarkSwatch, isLightSwatch, preloadImages } from '../utils/imagePreload';
 
 interface ProductQuickViewModalProps {
   product: Product | null;
@@ -71,7 +71,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
           Object.values(s.colorImages).forEach((u) => urls.push(u));
         }
       });
-      preloadImages(urls);
+      preloadImages(urls, true);
     }
   }, [product]);
 
@@ -337,7 +337,15 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                               <span
                                 className={`relative z-10 h-3.5 w-3.5 shrink-0 rounded-full border ${
                                   selected
-                                    ? 'border-black/45 dark:border-white/80'
+                                    ? isLightSwatch(col.hex)
+                                      ? 'border-gray-500 dark:border-white/90'
+                                      : isDarkSwatch(col.hex)
+                                      ? 'border-black/80 dark:border-white/85'
+                                      : 'border-black/45 dark:border-white/80'
+                                    : isLightSwatch(col.hex)
+                                    ? 'border-gray-400/95 dark:border-white/55'
+                                    : isDarkSwatch(col.hex)
+                                    ? 'border-black/50 dark:border-white/50'
                                     : 'border-black/20 dark:border-white/30'
                                 }`}
                                 style={{ backgroundColor: col.hex }}

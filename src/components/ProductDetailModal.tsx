@@ -24,7 +24,7 @@ import { ReviewComposerModal } from './ReviewComposerModal';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { trackClick, trackProductView, trackWhatsAppLead } from '../utils/analytics';
 import { buildWhatsAppShareUrl, buildWhatsAppUrl, formatPkr, formatPkrNoBreak } from '../utils/formatters';
-import { preloadImages } from '../utils/imagePreload';
+import { isDarkSwatch, isLightSwatch, preloadImages } from '../utils/imagePreload';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -72,7 +72,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           Object.values(s.colorImages).forEach((u) => urls.push(u));
         }
       });
-      preloadImages(urls);
+      preloadImages(urls, true);
     }
   }, [product]);
 
@@ -371,8 +371,20 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   transition={{ duration: 0.4 }}
                                   className={`relative h-4 w-4 shrink-0 rounded-full border ${
                                     selected
-                                      ? 'border-black/40 dark:border-white/75 ring-2 ring-[#E05A36]/35 dark:ring-[#F59E0B]/35'
-                                      : 'border-black/20 dark:border-white/30'
+                                      ? `${
+                                          isLightSwatch(col.hex)
+                                            ? 'border-gray-500 dark:border-white/90'
+                                            : isDarkSwatch(col.hex)
+                                            ? 'border-black/80 dark:border-white/85'
+                                            : 'border-black/40 dark:border-white/75'
+                                        } ring-2 ring-[#E05A36]/35 dark:ring-[#F59E0B]/35`
+                                      : `${
+                                          isLightSwatch(col.hex)
+                                            ? 'border-gray-400/95 dark:border-white/55'
+                                            : isDarkSwatch(col.hex)
+                                            ? 'border-black/50 dark:border-white/50'
+                                            : 'border-black/20 dark:border-white/30'
+                                        }`
                                   }`}
                                   style={{ backgroundColor: col.hex }}
                                 />

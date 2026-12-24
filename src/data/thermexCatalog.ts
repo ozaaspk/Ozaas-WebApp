@@ -326,7 +326,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Heavy-duty Thermex Series SS Model T1 1 Ltr stainless steel curved-spout flask engineered for restaurant, office, and family tea service.',
     image: '/assets/thermex/ss_t1.jpg',
-    colors: [{ name: 'Jet Black Trim Steel', hex: '#2B2D30', modelCode: 'T1', image: '/assets/thermex/ss_t1.jpg' }],
+    colors: [{ name: 'Jet Black Trim Steel', hex: '#141416', modelCode: 'T1', image: '/assets/thermex/ss_t1.jpg' }],
     sizes: [{ label: '1 Ltr', pricePkr: 1932, specDetail: 'Model T1 · Series SS' }],
     createdAt: '2026-11-02T09:00:00Z',
   },
@@ -342,7 +342,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Classic straight-wall Thermex Series SS Model T2 1 Ltr brushed stainless carafe engineered for daily tea and hospitality service.',
     image: '/assets/thermex/ss_t2.jpg',
-    colors: [{ name: 'Brushed Steel Black-Handle', hex: '#C6C9CC', modelCode: 'T2', image: '/assets/thermex/ss_t2.jpg' }],
+    colors: [{ name: 'Brushed Steel Black-Handle', hex: '#141416', modelCode: 'T2', image: '/assets/thermex/ss_t2.jpg' }],
     sizes: [{ label: '1 Ltr', pricePkr: 2044, specDetail: 'Model T2 · Series SS' }],
     createdAt: '2026-11-02T09:10:00Z',
   },
@@ -390,7 +390,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Thermex Series SS Model T5 1 Ltr stainless flask with convenience push-button pouring valve and brushed exterior.',
     image: '/assets/thermex/ss_t5.jpg',
-    colors: [{ name: 'Brushed Steel Black-Trim', hex: '#2B2D30', modelCode: 'T5', image: '/assets/thermex/ss_t5.jpg' }],
+    colors: [{ name: 'Brushed Steel Black-Trim', hex: '#141416', modelCode: 'T5', image: '/assets/thermex/ss_t5.jpg' }],
     sizes: [{ label: '1 Ltr', pricePkr: 2156, specDetail: 'Model T5 · Push-Top Lid' }],
     createdAt: '2026-11-02T09:40:00Z',
   },
@@ -422,7 +422,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Thermex Series SS Model T7 1 Ltr stainless vacuum carafe with clean brushed steel jacket and high-contrast lid trim.',
     image: '/assets/thermex/ss_t7.jpg',
-    colors: [{ name: 'Pearl White Trim Steel', hex: '#EAECEF', modelCode: 'T7', image: '/assets/thermex/ss_t7.jpg' }],
+    colors: [{ name: 'Pearl White Trim Steel', hex: '#FFFFFF', modelCode: 'T7', image: '/assets/thermex/ss_t7.jpg' }],
     sizes: [{ label: '1 Ltr', pricePkr: 1940, specDetail: 'Model T7 · Series SS' }],
     createdAt: '2026-11-02T10:00:00Z',
   },
@@ -438,7 +438,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Thermex Series SS Model T8 1 Ltr brushed steel edition crowned with a distinctive matte-dome pour cap.',
     image: '/assets/thermex/ss_t8.jpg',
-    colors: [{ name: 'Jet Black Dome Steel', hex: '#2B2D30', modelCode: 'T8', image: '/assets/thermex/ss_t8.jpg' }],
+    colors: [{ name: 'Jet Black Dome Steel', hex: '#141416', modelCode: 'T8', image: '/assets/thermex/ss_t8.jpg' }],
     sizes: [{ label: '1 Ltr', pricePkr: 1988, specDetail: 'Model T8 · 1 Ltr Exclusive' }],
     createdAt: '2026-11-02T10:10:00Z',
   },
@@ -504,7 +504,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Push-button 4-size family lineup of the Series SSS Model T5 stainless steel carafe offered in 1 Ltr, 1.3 Ltr, 1.6 Ltr, and 1.9 Ltr.',
     image: '/assets/thermex/sss_t5.jpg',
-    colors: [{ name: 'Jet Black Trim Steel', hex: '#2B2D30', modelCode: 'T5-SSS', image: '/assets/thermex/sss_t5.jpg' }],
+    colors: [{ name: 'Jet Black Trim Steel', hex: '#141416', modelCode: 'T5-SSS', image: '/assets/thermex/sss_t5.jpg' }],
     sizes: T5_SSS_SIZES,
     createdAt: '2026-11-02T10:50:00Z',
   },
@@ -874,7 +874,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Mirror Gold Series SSPG Model T1 carafe with curved pour spout and contrast black or white trim across 1 Ltr to 1.9 Ltr.',
     image: '/assets/thermex/sspg_t1.jpg',
-    colors: [{ name: 'Mirror Gold Black-Trim', hex: '#D4AF37', modelCode: 'T1', image: '/assets/thermex/sspg_t1.jpg' }],
+    colors: [{ name: 'Mirror Gold Black-Trim', hex: '#141416', modelCode: 'T1', image: '/assets/thermex/sspg_t1.jpg' }],
     sizes: T1_SSPG_SIZES,
     createdAt: '2026-11-05T09:00:00Z',
   },
@@ -890,7 +890,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Mirror Gold Series SSPG Model T4 straight-collar cylindrical carafe crafted in high-lustre gold plate.',
     image: '/assets/thermex/sspg_t4.jpg',
-    colors: [{ name: 'Mirror Gold Black-Trim', hex: '#C79F33', modelCode: 'T4', image: '/assets/thermex/sspg_t4.jpg' }],
+    colors: [{ name: 'Mirror Gold Black-Trim', hex: '#141416', modelCode: 'T4', image: '/assets/thermex/sspg_t4.jpg' }],
     sizes: T4_SSPG_SIZES,
     createdAt: '2026-11-05T09:10:00Z',
   },
@@ -906,7 +906,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Mirror Gold Series SSPG Model T5 push-top carafe designed for effortless formal and bridal hospitality.',
     image: '/assets/thermex/sspg_t5.jpg',
-    colors: [{ name: 'Mirror Gold Black-Trim', hex: '#DDB747', modelCode: 'T5', image: '/assets/thermex/sspg_t5.jpg' }],
+    colors: [{ name: 'Mirror Gold Black-Trim', hex: '#141416', modelCode: 'T5', image: '/assets/thermex/sspg_t5.jpg' }],
     sizes: T5_SSPG_SIZES,
     createdAt: '2026-11-05T09:20:00Z',
   },
@@ -923,7 +923,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Mirror Silver Series SSPS Model T1 curved-spout stainless carafe engineered for modern dining tables in 1 Ltr to 1.9 Ltr.',
     image: '/assets/thermex/ssps_t1.jpg',
-    colors: [{ name: 'Mirror Chrome Black-Trim', hex: '#DDE1E5', modelCode: 'T1', image: '/assets/thermex/ssps_t1.jpg' }],
+    colors: [{ name: 'Mirror Chrome Black-Trim', hex: '#141416', modelCode: 'T1', image: '/assets/thermex/ssps_t1.jpg' }],
     sizes: T1_SSPS_SIZES,
     createdAt: '2026-11-06T09:00:00Z',
   },
@@ -939,7 +939,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Mirror Silver Series SSPS Model T4 straight-handle carafe offering high-polish chrome reflections across 4 sizes.',
     image: '/assets/thermex/ssps_t4.jpg',
-    colors: [{ name: 'Mirror Chrome Black-Trim', hex: '#CBD0D5', modelCode: 'T4', image: '/assets/thermex/ssps_t4.jpg' }],
+    colors: [{ name: 'Mirror Chrome Black-Trim', hex: '#141416', modelCode: 'T4', image: '/assets/thermex/ssps_t4.jpg' }],
     sizes: T4_SSPS_SIZES,
     createdAt: '2026-11-06T09:10:00Z',
   },
@@ -955,7 +955,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Mirror Silver Series SSPS Model T5 push-top chrome vacuum carafe with precision balanced handle.',
     image: '/assets/thermex/ssps_t5.jpg',
-    colors: [{ name: 'Mirror Chrome Black-Trim', hex: '#EAEEF2', modelCode: 'T5', image: '/assets/thermex/ssps_t5.jpg' }],
+    colors: [{ name: 'Mirror Chrome Black-Trim', hex: '#141416', modelCode: 'T5', image: '/assets/thermex/ssps_t5.jpg' }],
     sizes: T5_SSPS_SIZES,
     createdAt: '2026-11-06T09:20:00Z',
   },
@@ -1035,8 +1035,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Designer Thermex Series SSPD Model T6 1 Ltr vacuum carafe matched to our SSPD Gift Sets and Coolers in Gold Vertical Pinstripe (Black Trim) and Gold Maple Leaf (White Trim).',
     image: '/assets/thermex/sspd_t6_stripe.jpg',
     colors: [
-      { name: 'Gold Striped Black-Trim', hex: '#C5AC64', modelCode: 'T6-SSPD', image: '/assets/thermex/sspd_t6_stripe.jpg' },
-      { name: 'Gold Maple Leaf White-Trim', hex: '#E0CE8B', modelCode: 'T6-SSPD', image: '/assets/thermex/sspd_t6_leaf.jpg' },
+      { name: 'Gold Striped Black-Trim', hex: '#141416', modelCode: 'T6-SSPD', image: '/assets/thermex/sspd_t6_stripe.jpg' },
+      { name: 'Gold Maple Leaf White-Trim', hex: '#FFFFFF', modelCode: 'T6-SSPD', image: '/assets/thermex/sspd_t6_leaf.jpg' },
     ],
     sizes: [{ label: '1 Ltr', pricePkr: 2268, specDetail: 'Model T6 · Series SSPD' }],
     createdAt: '2026-11-07T10:00:00Z',
@@ -1054,8 +1054,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Designer Thermex Series SSPD Model T7 1 Ltr carafe boasting sculpted contrast dome collar, available in Gold Vertical Pinstripe (Black Trim) and Gold Maple Leaf (White Trim).',
     image: '/assets/thermex/sspd_t7_stripe.jpg',
     colors: [
-      { name: 'Gold Striped Black-Trim', hex: '#C5AC64', modelCode: 'T7-SSPD', image: '/assets/thermex/sspd_t7_stripe.jpg' },
-      { name: 'Gold Maple Leaf White-Trim', hex: '#E0CE8B', modelCode: 'T7-SSPD', image: '/assets/thermex/sspd_t7_leaf.jpg' },
+      { name: 'Gold Striped Black-Trim', hex: '#141416', modelCode: 'T7-SSPD', image: '/assets/thermex/sspd_t7_stripe.jpg' },
+      { name: 'Gold Maple Leaf White-Trim', hex: '#FFFFFF', modelCode: 'T7-SSPD', image: '/assets/thermex/sspd_t7_leaf.jpg' },
     ],
     sizes: [{ label: '1 Ltr', pricePkr: 2305, specDetail: 'Model T7 · Series SSPD' }],
     createdAt: '2026-11-07T10:10:00Z',
@@ -1701,8 +1701,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       { name: 'Crimson Black', hex: '#7C151D', modelCode: 'TC001-CS', image: '/assets/thermex/tc001_cs_crimson.jpg' },
       { name: 'Dark Espresso Copper', hex: '#5A3C32', modelCode: 'TC001-CS', image: '/assets/thermex/tc001_cs_espresso.jpg' },
       { name: 'Deep Burgundy Wine', hex: '#6B1822', modelCode: 'TC001-CS', image: '/assets/thermex/tc001_cs_burgundy.jpg' },
-      { name: 'Champagne Gold Black', hex: '#C9B368', modelCode: 'TC001-CS', image: '/assets/thermex/tc001_cs_champagne.jpg' },
-      { name: 'Pearl White & Gold', hex: '#E6E3DB', modelCode: 'TC001-CS', image: '/assets/thermex/tc001_cs_whitegold.jpg' },
+      { name: 'Champagne Gold Black', hex: '#141416', modelCode: 'TC001-CS', image: '/assets/thermex/tc001_cs_champagne.jpg' },
+      { name: 'Pearl White & Gold', hex: '#FFFFFF', modelCode: 'TC001-CS', image: '/assets/thermex/tc001_cs_whitegold.jpg' },
     ],
     sizes: [{ label: '11 Ltr', pricePkr: 4382, specDetail: 'Vol: 2 · Gold Faucet Tap' }],
     createdAt: '2026-11-16T09:00:00Z',
@@ -1724,8 +1724,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       { name: 'Crimson Black', hex: '#7C151D', modelCode: 'TC002-CS', image: '/assets/thermex/tc002_cs_crimson.jpg' },
       { name: 'Dark Espresso Copper', hex: '#5A3C32', modelCode: 'TC002-CS', image: '/assets/thermex/tc002_cs_espresso.jpg' },
       { name: 'Deep Burgundy Wine', hex: '#6B1822', modelCode: 'TC002-CS', image: '/assets/thermex/tc002_cs_burgundy.jpg' },
-      { name: 'Champagne Gold Black', hex: '#C9B368', modelCode: 'TC002-CS', image: '/assets/thermex/tc002_cs_champagne.jpg' },
-      { name: 'Pearl White & Gold', hex: '#E6E3DB', modelCode: 'TC002-CS', image: '/assets/thermex/tc002_cs_whitegold.jpg' },
+      { name: 'Champagne Gold Black', hex: '#141416', modelCode: 'TC002-CS', image: '/assets/thermex/tc002_cs_champagne.jpg' },
+      { name: 'Pearl White & Gold', hex: '#FFFFFF', modelCode: 'TC002-CS', image: '/assets/thermex/tc002_cs_whitegold.jpg' },
     ],
     sizes: [{ label: '9 Ltr', pricePkr: 3682, specDetail: 'Vol: 1 · Gold Faucet Tap' }],
     createdAt: '2026-11-16T09:15:00Z',
@@ -1743,9 +1743,9 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'High-polish Mirror Chrome 11 Ltr Thermex TC001 Series SSPS cooler in Pearl White, Dusty Rose, and Jet Black trim.',
     image: '/assets/thermex/tc001_ssps_white.jpg',
     colors: [
-      { name: 'Pearl White Chrome', hex: '#E3E5E7', modelCode: 'TC001-SSPS', image: '/assets/thermex/tc001_ssps_white.jpg' },
+      { name: 'Pearl White Chrome', hex: '#FFFFFF', modelCode: 'TC001-SSPS', image: '/assets/thermex/tc001_ssps_white.jpg' },
       { name: 'Dusty Rose Chrome', hex: '#D8B0A7', modelCode: 'TC001-SSPS', image: '/assets/thermex/tc001_ssps_rose.jpg' },
-      { name: 'Jet Black Chrome', hex: '#232528', modelCode: 'TC001-SSPS', image: '/assets/thermex/tc001_ssps_black.jpg' },
+      { name: 'Jet Black Chrome', hex: '#141416', modelCode: 'TC001-SSPS', image: '/assets/thermex/tc001_ssps_black.jpg' },
     ],
     sizes: [{ label: '11 Ltr', pricePkr: 4550, specDetail: 'Vol: 2 · Mirror Chrome' }],
     createdAt: '2026-11-17T09:00:00Z',
@@ -1763,9 +1763,9 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'High-polish Mirror Chrome 9 Ltr Thermex TC002 Series SSPS cooler available in Pearl White, Dusty Rose, and Jet Black.',
     image: '/assets/thermex/tc002_ssps_white.jpg',
     colors: [
-      { name: 'Pearl White Chrome', hex: '#E3E5E7', modelCode: 'TC002-SSPS', image: '/assets/thermex/tc002_ssps_white.jpg' },
+      { name: 'Pearl White Chrome', hex: '#FFFFFF', modelCode: 'TC002-SSPS', image: '/assets/thermex/tc002_ssps_white.jpg' },
       { name: 'Dusty Rose Chrome', hex: '#D8B0A7', modelCode: 'TC002-SSPS', image: '/assets/thermex/tc002_ssps_rose.jpg' },
-      { name: 'Jet Black Chrome', hex: '#232528', modelCode: 'TC002-SSPS', image: '/assets/thermex/tc002_ssps_black.jpg' },
+      { name: 'Jet Black Chrome', hex: '#141416', modelCode: 'TC002-SSPS', image: '/assets/thermex/tc002_ssps_black.jpg' },
     ],
     sizes: [{ label: '9 Ltr', pricePkr: 3864, specDetail: 'Vol: 1 · Mirror Chrome' }],
     createdAt: '2026-11-17T09:15:00Z',
@@ -1784,8 +1784,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Showpiece 11 Ltr Mirror Gold Thermex TC001 Series SSPG cooler with brass-tone faucet and contrast Jet Black or Pearl White trim.',
     image: '/assets/thermex/tc001_sspg_black.jpg',
     colors: [
-      { name: 'Mirror Gold Black-Trim', hex: '#C9A63B', modelCode: 'TC001-SSPG', image: '/assets/thermex/tc001_sspg_black.jpg' },
-      { name: 'Mirror Gold White-Trim', hex: '#DFC05B', modelCode: 'TC001-SSPG', image: '/assets/thermex/tc001_sspg_white.jpg' },
+      { name: 'Mirror Gold Black-Trim', hex: '#141416', modelCode: 'TC001-SSPG', image: '/assets/thermex/tc001_sspg_black.jpg' },
+      { name: 'Mirror Gold White-Trim', hex: '#FFFFFF', modelCode: 'TC001-SSPG', image: '/assets/thermex/tc001_sspg_white.jpg' },
     ],
     sizes: [{ label: '11 Ltr', pricePkr: 4732, specDetail: 'Vol: 2 · Mirror Gold' }],
     createdAt: '2026-11-18T09:00:00Z',
@@ -1803,8 +1803,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Radiant 9 Ltr Mirror Gold Thermex TC002 Series SSPG water cooler fitted with matching gold faucet tap in Black or White trim.',
     image: '/assets/thermex/tc002_sspg_black.jpg',
     colors: [
-      { name: 'Mirror Gold Black-Trim', hex: '#C9A63B', modelCode: 'TC002-SSPG', image: '/assets/thermex/tc002_sspg_black.jpg' },
-      { name: 'Mirror Gold White-Trim', hex: '#DFC05B', modelCode: 'TC002-SSPG', image: '/assets/thermex/tc002_sspg_white.jpg' },
+      { name: 'Mirror Gold Black-Trim', hex: '#141416', modelCode: 'TC002-SSPG', image: '/assets/thermex/tc002_sspg_black.jpg' },
+      { name: 'Mirror Gold White-Trim', hex: '#FFFFFF', modelCode: 'TC002-SSPG', image: '/assets/thermex/tc002_sspg_white.jpg' },
     ],
     sizes: [{ label: '9 Ltr', pricePkr: 4032, specDetail: 'Vol: 1 · Mirror Gold' }],
     createdAt: '2026-11-18T09:15:00Z',
@@ -1822,10 +1822,10 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Designer 11 Ltr Thermex TC001 Series SSPD cooler embossed in Gold Pinstripe and Botanical Maple Leaf with White or Black trim.',
     image: '/assets/thermex/tc001_sspd_stripe_black.jpg',
     colors: [
-      { name: 'Gold Striped Black-Trim', hex: '#C5AC64', modelCode: 'TC001-SSPD', image: '/assets/thermex/tc001_sspd_stripe_black.jpg' },
-      { name: 'Gold Striped White-Trim', hex: '#E0CE8B', modelCode: 'TC001-SSPD', image: '/assets/thermex/tc001_sspd_stripe_white.jpg' },
-      { name: 'Gold Leaf Black-Trim', hex: '#B59D56', modelCode: 'TC001-SSPD', image: '/assets/thermex/tc001_sspd_leaf_black.jpg' },
-      { name: 'Gold Leaf White-Trim', hex: '#DFCE94', modelCode: 'TC001-SSPD', image: '/assets/thermex/tc001_sspd_leaf_white.jpg' },
+      { name: 'Gold Striped Black-Trim', hex: '#141416', modelCode: 'TC001-SSPD', image: '/assets/thermex/tc001_sspd_stripe_black.jpg' },
+      { name: 'Gold Striped White-Trim', hex: '#FFFFFF', modelCode: 'TC001-SSPD', image: '/assets/thermex/tc001_sspd_stripe_white.jpg' },
+      { name: 'Gold Leaf Black-Trim', hex: '#1F1F23', modelCode: 'TC001-SSPD', image: '/assets/thermex/tc001_sspd_leaf_black.jpg' },
+      { name: 'Gold Leaf White-Trim', hex: '#F5F5F4', modelCode: 'TC001-SSPD', image: '/assets/thermex/tc001_sspd_leaf_white.jpg' },
     ],
     sizes: [{ label: '11 Ltr', pricePkr: 4900, specDetail: 'Vol: 2 · Gold Motif Editions' }],
     createdAt: '2026-11-19T09:00:00Z',
@@ -1843,8 +1843,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Designer 9 Ltr Thermex TC002 Series SSPD water cooler embossed in brushed Gold Horizontal Pinstripe with Black or White collar.',
     image: '/assets/thermex/tc002_sspd_stripe_black.jpg',
     colors: [
-      { name: 'Gold Striped Black-Trim', hex: '#C5AC64', modelCode: 'TC002-SSPD', image: '/assets/thermex/tc002_sspd_stripe_black.jpg' },
-      { name: 'Gold Striped White-Trim', hex: '#E0CE8B', modelCode: 'TC002-SSPD', image: '/assets/thermex/tc002_sspd_stripe_white.jpg' },
+      { name: 'Gold Striped Black-Trim', hex: '#141416', modelCode: 'TC002-SSPD', image: '/assets/thermex/tc002_sspd_stripe_black.jpg' },
+      { name: 'Gold Striped White-Trim', hex: '#FFFFFF', modelCode: 'TC002-SSPD', image: '/assets/thermex/tc002_sspd_stripe_white.jpg' },
     ],
     sizes: [{ label: '9 Ltr', pricePkr: 4200, specDetail: 'Vol: 1 · Gold Pinstripe' }],
     createdAt: '2026-11-19T09:15:00Z',
@@ -1935,8 +1935,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     colors: [
       { name: 'Satin Rose Copper', hex: '#C07F65', modelCode: 'THP002-CS', image: '/assets/thermex/thp002_cs_copper.jpg' },
       { name: 'Dark Espresso Copper', hex: '#5A3C32', modelCode: 'THP002-CS', image: '/assets/thermex/thp002_cs_espresso.jpg' },
-      { name: 'Pearl White & Gold', hex: '#EBE9E4', modelCode: 'THP002-CS', image: '/assets/thermex/thp002_cs_whitegold.jpg' },
-      { name: 'Champagne Gold & Black', hex: '#C9A63B', modelCode: 'THP002-CS', image: '/assets/thermex/thp002_cs_blackgold.jpg' },
+      { name: 'Pearl White & Gold', hex: '#FFFFFF', modelCode: 'THP002-CS', image: '/assets/thermex/thp002_cs_whitegold.jpg' },
+      { name: 'Champagne Gold & Black', hex: '#141416', modelCode: 'THP002-CS', image: '/assets/thermex/thp002_cs_blackgold.jpg' },
     ],
     sizes: [
       { label: 'Small', pricePkr: 1904 },
@@ -1961,8 +1961,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     colors: [
       { name: 'Satin Rose Copper', hex: '#C07F65', modelCode: 'HP3-CS', image: '/assets/thermex/hp3_cs_copper.jpg' },
       { name: 'Dark Espresso Copper', hex: '#5A3C32', modelCode: 'HP3-CS', image: '/assets/thermex/hp3_cs_espresso.jpg' },
-      { name: 'Pearl White & Gold', hex: '#EBE9E4', modelCode: 'HP3-CS', image: '/assets/thermex/hp3_cs_whitegold.jpg' },
-      { name: 'Champagne Gold & Black', hex: '#C9A63B', modelCode: 'HP3-CS', image: '/assets/thermex/hp3_cs_blackgold.jpg' },
+      { name: 'Pearl White & Gold', hex: '#FFFFFF', modelCode: 'HP3-CS', image: '/assets/thermex/hp3_cs_whitegold.jpg' },
+      { name: 'Champagne Gold & Black', hex: '#141416', modelCode: 'HP3-CS', image: '/assets/thermex/hp3_cs_blackgold.jpg' },
     ],
     sizes: [{ label: '3 Pcs Set (S+M+L)', pricePkr: 8134, specDetail: 'TGS002-CS 3 Pcs Vol:2' }],
     createdAt: '2026-11-22T09:15:00Z',
@@ -1981,7 +1981,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     image: '/assets/thermex/thp002_ssps_rose.jpg',
     colors: [
       { name: 'Dusty Rose Chrome', hex: '#E1A49B', modelCode: 'THP002-SSPS', image: '/assets/thermex/thp002_ssps_rose.jpg' },
-      { name: 'Jet Black Chrome', hex: '#222427', modelCode: 'THP002-SSPS', image: '/assets/thermex/thp002_ssps_black.jpg' },
+      { name: 'Jet Black Chrome', hex: '#141416', modelCode: 'THP002-SSPS', image: '/assets/thermex/thp002_ssps_black.jpg' },
     ],
     sizes: [
       { label: 'Small', pricePkr: 1988 },
@@ -2005,7 +2005,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     colors: [
       { name: 'Cream Ivory Chrome', hex: '#EAE5D8', modelCode: 'HP3-SSPS', image: '/assets/thermex/hp3_ssps_ivory.jpg' },
       { name: 'Dusty Rose Chrome', hex: '#E1A49B', modelCode: 'HP3-SSPS', image: '/assets/thermex/hp3_ssps_rose.jpg' },
-      { name: 'Jet Black Chrome', hex: '#222427', modelCode: 'HP3-SSPS', image: '/assets/thermex/hp3_ssps_black.jpg' },
+      { name: 'Jet Black Chrome', hex: '#141416', modelCode: 'HP3-SSPS', image: '/assets/thermex/hp3_ssps_black.jpg' },
     ],
     sizes: [{ label: '3 Pcs Set (S+M+L)', pricePkr: 8736, specDetail: 'TGS002-SSPS 3 Pcs Vol:2' }],
     createdAt: '2026-11-23T09:15:00Z',
@@ -2023,8 +2023,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Regal Mirror Gold Series SSPG Thermex THP002 single casserole hotpot in Pearl White Gold or Jet Black Gold trim.',
     image: '/assets/thermex/thp002_sspg_white.jpg',
     colors: [
-      { name: 'Pearl White Mirror Gold', hex: '#EFECE6', modelCode: 'THP002-SSPG', image: '/assets/thermex/thp002_sspg_white.jpg' },
-      { name: 'Jet Black Mirror Gold', hex: '#232325', modelCode: 'THP002-SSPG', image: '/assets/thermex/thp002_sspg_black.jpg' },
+      { name: 'Pearl White Mirror Gold', hex: '#FFFFFF', modelCode: 'THP002-SSPG', image: '/assets/thermex/thp002_sspg_white.jpg' },
+      { name: 'Jet Black Mirror Gold', hex: '#141416', modelCode: 'THP002-SSPG', image: '/assets/thermex/thp002_sspg_black.jpg' },
     ],
     sizes: [
       { label: 'Small', pricePkr: 2086 },
@@ -2046,8 +2046,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Luxury 3-piece Mirror Gold Series SSPG nested casserole set finished with gold lids in Pearl White or Jet Black trim.',
     image: '/assets/thermex/hp3_sspg_white.jpg',
     colors: [
-      { name: 'Pearl White Mirror Gold', hex: '#EFECE6', modelCode: 'HP3-SSPG', image: '/assets/thermex/hp3_sspg_white.jpg' },
-      { name: 'Jet Black Mirror Gold', hex: '#232325', modelCode: 'HP3-SSPG', image: '/assets/thermex/hp3_sspg_black.jpg' },
+      { name: 'Pearl White Mirror Gold', hex: '#FFFFFF', modelCode: 'HP3-SSPG', image: '/assets/thermex/hp3_sspg_white.jpg' },
+      { name: 'Jet Black Mirror Gold', hex: '#141416', modelCode: 'HP3-SSPG', image: '/assets/thermex/hp3_sspg_black.jpg' },
     ],
     sizes: [{ label: '3 Pcs Set (S+M+L)', pricePkr: 9170, specDetail: 'TGS002-SSPG 3 Pcs Vol:2' }],
     createdAt: '2026-11-24T09:15:00Z',
@@ -2065,10 +2065,10 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Single Series SSPD Thermex THP002 casserole hotpot embossed in Gold Maple Leaf and Gold Pinstripe with White or Black handles.',
     image: '/assets/thermex/thp002_sspd_leaf_white.jpg',
     colors: [
-      { name: 'Gold Leaf White-Trim', hex: '#E6DEC4', modelCode: 'THP002-SSPD', image: '/assets/thermex/thp002_sspd_leaf_white.jpg' },
-      { name: 'Gold Leaf Black-Trim', hex: '#B59D56', modelCode: 'THP002-SSPD', image: '/assets/thermex/thp002_sspd_leaf_black.jpg' },
-      { name: 'Gold Striped White-Trim', hex: '#E0CE8B', modelCode: 'THP002-SSPD', image: '/assets/thermex/thp002_sspd_stripe_white.jpg' },
-      { name: 'Gold Striped Black-Trim', hex: '#C5AC64', modelCode: 'THP002-SSPD', image: '/assets/thermex/thp002_sspd_stripe_black.jpg' },
+      { name: 'Gold Leaf White-Trim', hex: '#F5F5F4', modelCode: 'THP002-SSPD', image: '/assets/thermex/thp002_sspd_leaf_white.jpg' },
+      { name: 'Gold Leaf Black-Trim', hex: '#1F1F23', modelCode: 'THP002-SSPD', image: '/assets/thermex/thp002_sspd_leaf_black.jpg' },
+      { name: 'Gold Striped White-Trim', hex: '#FFFFFF', modelCode: 'THP002-SSPD', image: '/assets/thermex/thp002_sspd_stripe_white.jpg' },
+      { name: 'Gold Striped Black-Trim', hex: '#141416', modelCode: 'THP002-SSPD', image: '/assets/thermex/thp002_sspd_stripe_black.jpg' },
     ],
     sizes: [
       { label: 'Small', pricePkr: 2184 },
@@ -2090,10 +2090,10 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       '3-piece nested Series SSPD Thermex casserole hotpot set featuring Gold Botanical Leaf and Gold Pinstripe exteriors.',
     image: '/assets/thermex/hp3_sspd_leaf_white.jpg',
     colors: [
-      { name: 'Gold Leaf White-Trim', hex: '#E6DEC4', modelCode: 'HP3-SSPD', image: '/assets/thermex/hp3_sspd_leaf_white.jpg' },
-      { name: 'Gold Leaf Black-Trim', hex: '#B59D56', modelCode: 'HP3-SSPD', image: '/assets/thermex/hp3_sspd_leaf_black.jpg' },
-      { name: 'Gold Striped White-Trim', hex: '#E0CE8B', modelCode: 'HP3-SSPD', image: '/assets/thermex/hp3_sspd_stripe_white.jpg' },
-      { name: 'Gold Striped Black-Trim', hex: '#C5AC64', modelCode: 'HP3-SSPD', image: '/assets/thermex/hp3_sspd_stripe_black.jpg' },
+      { name: 'Gold Leaf White-Trim', hex: '#F5F5F4', modelCode: 'HP3-SSPD', image: '/assets/thermex/hp3_sspd_leaf_white.jpg' },
+      { name: 'Gold Leaf Black-Trim', hex: '#1F1F23', modelCode: 'HP3-SSPD', image: '/assets/thermex/hp3_sspd_leaf_black.jpg' },
+      { name: 'Gold Striped White-Trim', hex: '#FFFFFF', modelCode: 'HP3-SSPD', image: '/assets/thermex/hp3_sspd_stripe_white.jpg' },
+      { name: 'Gold Striped Black-Trim', hex: '#141416', modelCode: 'HP3-SSPD', image: '/assets/thermex/hp3_sspd_stripe_black.jpg' },
     ],
     sizes: [{ label: '3 Pcs Set (S+M+L)', pricePkr: 9632, specDetail: 'TGS002-SSPD 3 Pcs Vol:2' }],
     createdAt: '2026-11-25T09:15:00Z',
@@ -2110,7 +2110,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Classic contoured Vol:1 Thermex THP001 brushed steel insulated hotpot available individually or as a 3-Piece set.',
     image: '/assets/thermex/v1_ss_hotpot.jpg',
-    colors: [{ name: 'Brushed Steel Black-Trim', hex: '#C2C5C8', modelCode: 'THP001-SS', image: '/assets/thermex/v1_ss_hotpot.jpg' }],
+    colors: [{ name: 'Brushed Steel Black-Trim', hex: '#141416', modelCode: 'THP001-SS', image: '/assets/thermex/v1_ss_hotpot.jpg' }],
     sizes: [
       { label: 'Small', pricePkr: 1596 },
       { label: 'Medium', pricePkr: 2128 },
@@ -2152,7 +2152,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Classic contoured Vol:1 Thermex THP001 Mirror Chrome hotpot with balanced side handles and stainless thermal inner.',
     image: '/assets/thermex/v1_ssps_hotpot.jpg',
-    colors: [{ name: 'Mirror Chrome Silver', hex: '#DCE0E4', modelCode: 'THP001-SSPS', image: '/assets/thermex/v1_ssps_hotpot.jpg' }],
+    colors: [{ name: 'Mirror Chrome Silver', hex: '#141416', modelCode: 'THP001-SSPS', image: '/assets/thermex/v1_ssps_hotpot.jpg' }],
     sizes: [
       { label: 'Small', pricePkr: 1750 },
       { label: 'Medium', pricePkr: 2436 },
@@ -2173,7 +2173,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     description:
       'Classic contoured Vol:1 Thermex THP001 Mirror Gold casserole hotpot with gold lid trim.',
     image: '/assets/thermex/v1_sspg_hotpot.jpg',
-    colors: [{ name: 'Pearl & Mirror Gold', hex: '#E0C05A', modelCode: 'THP001-SSPG', image: '/assets/thermex/v1_sspg_hotpot.jpg' }],
+    colors: [{ name: 'Pearl & Mirror Gold', hex: '#FFFFFF', modelCode: 'THP001-SSPG', image: '/assets/thermex/v1_sspg_hotpot.jpg' }],
     sizes: [
       { label: 'Small', pricePkr: 1834 },
       { label: 'Medium', pricePkr: 2590 },
@@ -2243,7 +2243,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     image: '/assets/thermex/tgs2_4_cs_copper.jpg',
     colors: [
       { name: 'Satin Rose Copper', hex: '#C07F65', modelCode: 'Copper', image: '/assets/thermex/tgs2_4_cs_copper.jpg' },
-      { name: 'Mirror Gold Black', hex: '#C9A63B', modelCode: 'BlackGold', image: '/assets/thermex/tgs2_4_cs_blackgold.jpg' },
+      { name: 'Mirror Gold Black', hex: '#141416', modelCode: 'BlackGold', image: '/assets/thermex/tgs2_4_cs_blackgold.jpg' },
       { name: 'Dark Espresso Copper', hex: '#5A3C32', modelCode: 'Espresso', image: '/assets/thermex/tgs2_4_cs_espresso.jpg' },
     ],
     sizes: [
@@ -2284,7 +2284,7 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
     image: '/assets/thermex/tgs2_4_ssps_white.jpg',
     colors: [
       { name: 'Cream Ivory Chrome', hex: '#E3E5E7', modelCode: 'White', image: '/assets/thermex/tgs2_4_ssps_white.jpg' },
-      { name: 'Jet Black Chrome', hex: '#232528', modelCode: 'Black', image: '/assets/thermex/tgs2_4_ssps_black.jpg' },
+      { name: 'Jet Black Chrome', hex: '#141416', modelCode: 'Black', image: '/assets/thermex/tgs2_4_ssps_black.jpg' },
       { name: 'Dusty Rose Chrome', hex: '#D8B0A7', modelCode: 'Rose', image: '/assets/thermex/tgs2_4_ssps_rose.jpg' },
     ],
     sizes: [
@@ -2325,8 +2325,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Bridal flagship Mirror Gold Series SSPG Thermex TGS002 Giftset combining an 11 Ltr Mirror Gold Cooler, 3 Mirror Gold Hotpots, and optional 1 Ltr Thermos.',
     image: '/assets/thermex/tgs2_4_sspg_black.jpg',
     colors: [
-      { name: 'Mirror Gold Black-Trim', hex: '#C9A63B', modelCode: 'BlackGold', image: '/assets/thermex/tgs2_4_sspg_black.jpg' },
-      { name: 'Mirror Gold White-Trim', hex: '#DFC05B', modelCode: 'WhiteGold', image: '/assets/thermex/tgs2_4_sspg_white.jpg' },
+      { name: 'Mirror Gold Black-Trim', hex: '#141416', modelCode: 'BlackGold', image: '/assets/thermex/tgs2_4_sspg_black.jpg' },
+      { name: 'Mirror Gold White-Trim', hex: '#FFFFFF', modelCode: 'WhiteGold', image: '/assets/thermex/tgs2_4_sspg_white.jpg' },
     ],
     sizes: [
       {
@@ -2363,8 +2363,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Limited Series SSPD Thermex TGS002 Vol:2 Giftset decorated with brushed Gold Horizontal Pinstripe (White Trim) and Gold Maple Leaf (Black Trim).',
     image: '/assets/thermex/tgs2_4_sspd_stripe_white.jpg',
     colors: [
-      { name: 'Gold Striped White-Trim', hex: '#E0CE8B', modelCode: 'StripeWhite', image: '/assets/thermex/tgs2_4_sspd_stripe_white.jpg' },
-      { name: 'Gold Leaf Black-Trim', hex: '#B59D56', modelCode: 'LeafBlack', image: '/assets/thermex/tgs2_4_sspd_leaf_black.jpg' },
+      { name: 'Gold Striped White-Trim', hex: '#FFFFFF', modelCode: 'StripeWhite', image: '/assets/thermex/tgs2_4_sspd_stripe_white.jpg' },
+      { name: 'Gold Leaf Black-Trim', hex: '#1F1F23', modelCode: 'LeafBlack', image: '/assets/thermex/tgs2_4_sspd_leaf_black.jpg' },
     ],
     sizes: [
       {
@@ -2443,8 +2443,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Metallic Series CS Thermex TGS001 Vol:1 Giftset featuring a 9 Ltr Cooler, 3 matched Hotpots, and optional 1 Ltr Thermos in Black Gold, Pearl White Gold, or Dark Espresso Copper.',
     image: '/assets/thermex/tgs1_4_cs_blackgold.jpg',
     colors: [
-      { name: 'Mirror Gold Black-Trim', hex: '#C9A63B', modelCode: 'BlackGold', image: '/assets/thermex/tgs1_4_cs_blackgold.jpg' },
-      { name: 'Pearl White & Gold', hex: '#E6E3DB', modelCode: 'WhiteGold', image: '/assets/thermex/tgs1_4_cs_whitegold.jpg' },
+      { name: 'Mirror Gold Black-Trim', hex: '#141416', modelCode: 'BlackGold', image: '/assets/thermex/tgs1_4_cs_blackgold.jpg' },
+      { name: 'Pearl White & Gold', hex: '#FFFFFF', modelCode: 'WhiteGold', image: '/assets/thermex/tgs1_4_cs_whitegold.jpg' },
       { name: 'Dark Espresso Copper', hex: '#5A3C32', modelCode: 'Espresso', image: '/assets/thermex/tgs1_4_cs_espresso.jpg' },
     ],
     sizes: [
@@ -2484,8 +2484,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'High-polish Mirror Chrome Series SSPS Thermex TGS001 Giftset combining a 9 Ltr Chrome Cooler, 3 Hotpots, and optional 1 Ltr Thermos in Pearl White, Jet Black, or Dusty Rose.',
     image: '/assets/thermex/tgs1_4_ssps_white.jpg',
     colors: [
-      { name: 'Pearl White Chrome', hex: '#E3E5E7', modelCode: 'White', image: '/assets/thermex/tgs1_4_ssps_white.jpg' },
-      { name: 'Jet Black Chrome', hex: '#232528', modelCode: 'Black', image: '/assets/thermex/tgs1_4_ssps_black.jpg' },
+      { name: 'Pearl White Chrome', hex: '#FFFFFF', modelCode: 'White', image: '/assets/thermex/tgs1_4_ssps_white.jpg' },
+      { name: 'Jet Black Chrome', hex: '#141416', modelCode: 'Black', image: '/assets/thermex/tgs1_4_ssps_black.jpg' },
       { name: 'Dusty Rose Chrome', hex: '#D8B0A7', modelCode: 'Rose', image: '/assets/thermex/tgs1_4_ssps_rose.jpg' },
     ],
     sizes: [
@@ -2525,8 +2525,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Radiant Mirror Gold Series SSPG Thermex TGS001 Vol:1 Giftset featuring a 9 Ltr Mirror Gold Cooler, 3 Hotpots, and optional 1 Ltr Thermos in Jet Black or Pearl White trim.',
     image: '/assets/thermex/tgs1_4_sspg_black.jpg',
     colors: [
-      { name: 'Mirror Gold Black-Trim', hex: '#C9A63B', modelCode: 'BlackGold', image: '/assets/thermex/tgs1_4_sspg_black.jpg' },
-      { name: 'Mirror Gold White-Trim', hex: '#DFC05B', modelCode: 'WhiteGold', image: '/assets/thermex/tgs1_4_sspg_white.jpg' },
+      { name: 'Mirror Gold Black-Trim', hex: '#141416', modelCode: 'BlackGold', image: '/assets/thermex/tgs1_4_sspg_black.jpg' },
+      { name: 'Mirror Gold White-Trim', hex: '#FFFFFF', modelCode: 'WhiteGold', image: '/assets/thermex/tgs1_4_sspg_white.jpg' },
     ],
     sizes: [
       {
@@ -2563,8 +2563,8 @@ const RAW_THERMEX_PRODUCTS: Product[] = [
       'Etched Gold Horizontal Pinstripe Series SSPD Thermex TGS001 Vol:1 Giftset pairing a 9 Ltr Cooler and 3 Hotpots (plus optional 1 Ltr Thermos) with White or Black handles.',
     image: '/assets/thermex/tgs1_4_sspd_stripe_white.jpg',
     colors: [
-      { name: 'Gold Striped White-Trim', hex: '#E0CE8B', modelCode: 'StripeWhite', image: '/assets/thermex/tgs1_4_sspd_stripe_white.jpg' },
-      { name: 'Gold Striped Black-Trim', hex: '#C5AC64', modelCode: 'StripeBlack', image: '/assets/thermex/tgs1_4_sspd_stripe_black.jpg' },
+      { name: 'Gold Striped White-Trim', hex: '#FFFFFF', modelCode: 'StripeWhite', image: '/assets/thermex/tgs1_4_sspd_stripe_white.jpg' },
+      { name: 'Gold Striped Black-Trim', hex: '#141416', modelCode: 'StripeBlack', image: '/assets/thermex/tgs1_4_sspd_stripe_black.jpg' },
     ],
     sizes: [
       {

@@ -12,7 +12,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+        includeAssets: ['favicon.ico', 'favicon-32x32.png', 'favicon-48x48.png', 'favicon-192x192.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
         manifest: {
           id: '/',
           name: 'OZAAS — Ideas Life',
@@ -70,12 +70,12 @@ export default defineConfig(() => {
           ],
           runtimeCaching: [
             {
-              urlPattern: /^\/assets\/(?:thermex|ozaas)/i,
-              handler: 'StaleWhileRevalidate',
+              urlPattern: /^\/assets\/(?:thermex|ozaas|whatsapp-mask)/i,
+              handler: 'CacheFirst',
               options: {
-                cacheName: 'ozaas-product-media-v1',
+                cacheName: 'ozaas-product-media-v2',
                 expiration: {
-                  maxEntries: 180,
+                  maxEntries: 600,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {

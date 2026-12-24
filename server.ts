@@ -448,6 +448,7 @@ async function startServer() {
         fs.existsSync(targetWebp)
       ) {
         res.type('image/webp');
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         res.sendFile(targetWebp);
         return;
       }

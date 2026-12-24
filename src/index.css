@@ -335,8 +335,8 @@ a.rounded-lg:active,
   display: inline-block;
   flex-shrink: 0;
   background-color: currentColor;
-  -webkit-mask-image: url('/assets/aistudio/Whats_App_Logo_Icon_PNG_-_2000x2000_1cd41e55.png');
-  mask-image: url('/assets/aistudio/Whats_App_Logo_Icon_PNG_-_2000x2000_1cd41e55.png');
+  -webkit-mask-image: url('/assets/whatsapp-mask.png');
+  mask-image: url('/assets/whatsapp-mask.png');
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
